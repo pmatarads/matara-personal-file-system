@@ -1,0 +1,995 @@
+/**
+ * Matara Divisional Secretariat — Personal File Management System (PFMS)
+ * Google Apps Script Backend (Deploy as Web App: Execute as "Me", Access "Anyone")
+ *
+ * Tabs used in the bound Google Spreadsheet:
+ * 1. "staff Registar"  -> Your existing 45-column staff sheet (untouched schema, matched dynamically!)
+ * 2. "_PFMS_AUTH"      -> Hidden auth & RBAC sheet (USERNAME_OR_NIC, PASSWORD_HASH, SALT, ROLES_JSON, ASSIGNED_DESIGNATIONS_JSON, MUST_CHANGE_PASSWORD, IS_ACTIVE, LAST_LOGIN_AT)
+ * 3. "_PFMS_CONFIG"    -> Hidden config sheet (INITIALIZED, COMMON_PASS_HASH, COMMON_PASS_SALT)
+ * 4. "_PFMS_AUDIT"     -> Hidden audit trail (TIMESTAMP, ACTOR_ID, ACTOR_NAME, ACTION, TARGET_ID, DETAILS)
+ * 5. "_PFMS_DOCS"      -> Hidden Google Drive scanned file links keyed by NIC_NO
+ */
+
+const STAFF_SHEET_NAMES = ['staff Registar', 'Staff Registar', 'STAFF_REGISTER'];
+const AUTH_SHEET_NAME = '_PFMS_AUTH';
+const CONFIG_SHEET_NAME = '_PFMS_CONFIG';
+const AUDIT_SHEET_NAME = '_PFMS_AUDIT';
+const DOCS_SHEET_NAME = '_PFMS_DOCS';
+
+const EXPECTED_HEADERS = [
+  'STAFF_ID', 'DESIGNATION', 'FULL_NAME', 'PERSONAL_FILE_NO', 'APPOINTMENT_NO',
+  'APPOINTMENT_DATE', 'DATE_OF_BIRTH', 'OFFICE_JOIN_DATE', 'NIC_NO', 'ADDRESS',
+  'PHONE_NO', 'DIVISION', 'EMPLOYMENT_STATUS', 'REMARKS',
+  'සමත් වූ කඩඉම් විභාගය', 'වැන්දඹු හා අනත්දරු විශ්‍රාම වැටුප් අංකය',
+  'FULL_NAME_TAMIL', 'FULL_NAME_ENGLISH', 'ADDRESS_TAMIL', 'ADDRESS_ENGLISH',
+  'EMPLOYMENT_STATUS_TAMIL', 'EMPLOYMENT_STATUS_ENGLISH', 'EXAM_TAMIL', 'EXAM_ENGLISH',
+  'REMARKS_TAMIL', 'REMARKS_ENGLISH', 'DIVISION_TAMIL', 'DIVISION_ENGLISH',
+  'WHATSAPP_NO', 'LAST_INCREMENT_DATE', 'GRADE_III_APPOINTMENT_DATE',
+  'GRADE_III_EB_PASS_DATE', 'SECOND_LANGUAGE_DATE', 'PROBATION_FROM', 'PROBATION_TO',
+  'POST_CONFIRMATION_DATE', 'GRADE_II_APPOINTMENT_DATE', 'GRADE_II_EB_PASS_DATE',
+  'GRADE_I_APPOINTMENT_DATE', 'GRADE_I_EB_PASS_DATE', 'SUPRA_GRADE_APPOINTMENT_DATE',
+  'PREVIOUS_PUBLIC_SERVICE_POSTS_JSON', 'EDUCATION_QUALIFICATIONS_JSON',
+  'PREVIOUS_WORKPLACES_JSON', 'FAMILY_INFORMATION_JSON'
+];
+
+function doGet(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const config = getSystemConfig_(ss);
+  const staffSheet = getStaffSheet_(ss);
+  const rowCount = staffSheet ? Math.max(0, staffSheet.getLastRow() - 1) : 0;
+
+  return jsonOut_({
+    ok: true,
+    service: 'Matara DS PFMS',
+    initialized: config.initialized,
+    staffCount: rowCount
+  });
+}
+
+function doPost(e) {
+  try {
+    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
+    const req = JSON.parse(raw);
+    const action = String(req.action || '');
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    if (action === 'status') {
+      const config = getSystemConfig_(ss);
+      const staffSheet = getStaffSheet_(ss);
+      return jsonOut_({
+        ok: true,
+        initialized: config.initialized,
+        totalStaffCount: staffSheet ? Math.max(0, staffSheet.getLastRow() - 1) : 0
+      });
+    }
+
+    if (action === 'bootstrap') {
+      return jsonOut_(handleBootstrap_(ss, req));
+    }
+
+    if (action === 'login') {
+      return jsonOut_(handleLogin_(ss, req));
+    }
+
+    const session = verifyToken_(req.token);
+    if (!session) {
+      return jsonOut_({ ok: false, error: 'SESSION_EXPIRED', message: 'Invalid or expired session. Please sign in again.' });
+    }
+
+    const liveAuth = getAuthRecord_(ss, session.nicNo);
+    if (!liveAuth || !liveAuth.isActive) {
+      return jsonOut_({ ok: false, error: 'ACCOUNT_DISABLED', message: 'User account is disabled or missing.' });
+    }
+
+    switch (action) {
+      case 'getStaff':
+        return jsonOut_(handleGetStaff_(ss, liveAuth));
+      case 'upsertStaff':
+        return jsonOut_(handleUpsertStaff_(ss, liveAuth, req.record));
+      case 'bulkImportStaff':
+        return jsonOut_(handleBulkImport_(ss, liveAuth, req.records || []));
+      case 'listUsers':
+        return jsonOut_(handleListUsers_(ss, liveAuth));
+      case 'assignRoles':
+        return jsonOut_(handleAssignRoles_(ss, liveAuth, req));
+      case 'transferSystemAdmin':
+        return jsonOut_(handleTransferSystemAdmin_(ss, liveAuth, req));
+      case 'changePassword':
+        return jsonOut_(handleChangePassword_(ss, liveAuth, req));
+      case 'resetToCommonPassword':
+        return jsonOut_(handleResetPassword_(ss, liveAuth, req));
+      case 'updateCommonPassword':
+        return jsonOut_(handleUpdateCommonPassword_(ss, liveAuth, req));
+      case 'getAuditLogs':
+        return jsonOut_(handleGetAuditLogs_(ss, liveAuth));
+      case 'getStaffDocs':
+        return jsonOut_(handleGetStaffDocs_(ss, liveAuth, req.nicNo));
+      case 'addStaffDoc':
+        return jsonOut_(handleAddStaffDoc_(ss, liveAuth, req));
+      case 'deleteStaffDoc':
+        return jsonOut_(handleDeleteStaffDoc_(ss, liveAuth, req));
+      default:
+        return jsonOut_({ ok: false, error: 'UNKNOWN_ACTION', message: 'Unsupported action: ' + action });
+    }
+  } catch (err) {
+    return jsonOut_({ ok: false, error: 'SERVER_ERROR', message: String(err && err.message ? err.message : err) });
+  }
+}
+
+/**
+ * Optional Weekly Time-Driven Trigger Function:
+ * Schedule this in Apps Script Triggers (e.g., Every Monday 8:30 AM)
+ * to email the Establishment Branch about increments & retirements due within 30 days.
+ */
+function sendWeeklyHrDigest() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const records = readAllStaffRecords_(ss);
+  const recipient = Session.getEffectiveUser().getEmail();
+  if (!recipient || records.length === 0) return;
+
+  const today = new Date();
+  const lines = [];
+  for (var i = 0; i < records.length; i++) {
+    var r = records[i];
+    if (r.LAST_INCREMENT_DATE) {
+      var inc = new Date(r.LAST_INCREMENT_DATE);
+      if (!isNaN(inc.getTime())) {
+        var nextInc = new Date(inc.getFullYear() + 1, inc.getMonth(), inc.getDate());
+        var delta = Math.round((nextInc.getTime() - today.getTime()) / 86400000);
+        if (delta <= 30) {
+          lines.push('- [Increment] ' + (r.FULL_NAME_ENGLISH || r.FULL_NAME) + ' (' + r.DESIGNATION + ', NIC: ' + r.NIC_NO + ') -> Due: ' + nextInc.toISOString().slice(0, 10));
+        }
+      }
+    }
+    if (r.DATE_OF_BIRTH) {
+      var dob = new Date(r.DATE_OF_BIRTH);
+      if (!isNaN(dob.getTime())) {
+        var ret = new Date(dob.getFullYear() + 60, dob.getMonth(), dob.getDate());
+        var rDelta = Math.round((ret.getTime() - today.getTime()) / 86400000);
+        if (rDelta <= 90 && rDelta >= -7) {
+          lines.push('- [Retirement Age 60] ' + (r.FULL_NAME_ENGLISH || r.FULL_NAME) + ' (' + r.DESIGNATION + ', NIC: ' + r.NIC_NO + ') -> Date: ' + ret.toISOString().slice(0, 10));
+        }
+      }
+    }
+  }
+
+  if (lines.length === 0) return;
+  MailApp.sendEmail(
+    recipient,
+    'Matara DS PFMS — Weekly HR Increment & Retirement Digest',
+    'Matara Divisional Secretariat Weekly HR Alert Summary:\n\n' + lines.join('\n')
+  );
+}
+
+/* -------------------- BOOTSTRAP & AUTH -------------------- */
+
+function handleBootstrap_(ss, req) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const config = getSystemConfig_(ss);
+    if (config.initialized) {
+      return { ok: false, error: 'ALREADY_INITIALIZED', message: 'System is already initialized.' };
+    }
+
+    // Super Admin uses a Username (NIC is NOT required!)
+    const superUsername = normalizeId_(req.superAdminUsername || req.superAdminNic);
+    const superPass = String(req.superAdminPassword || '');
+    const sysNic = normalizeId_(req.systemAdminNic || '');
+    const commonPass = String(req.commonPassword || '');
+
+    if (!superUsername || superUsername.length < 3 || superPass.length < 6 || commonPass.length < 4) {
+      return { ok: false, error: 'INVALID_INPUT', message: 'Provide Super Admin Username (min 3 chars), password (min 6 chars), and Common Password (min 4 chars).' };
+    }
+
+    ensureHiddenSheets_(ss);
+
+    const commonSalt = Utilities.getUuid();
+    const commonHash = hashPassword_(commonPass, commonSalt);
+    const configSheet = ss.getSheetByName(CONFIG_SHEET_NAME);
+    configSheet.clearContents();
+    configSheet.appendRow(['KEY', 'VALUE']);
+    configSheet.appendRow(['INITIALIZED', 'TRUE']);
+    configSheet.appendRow(['COMMON_PASS_HASH', commonHash]);
+    configSheet.appendRow(['COMMON_PASS_SALT', commonSalt]);
+
+    // Hidden Super Admin (Username + Password only, invisible to System Admin & all others)
+    const superSalt = Utilities.getUuid();
+    const superHash = hashPassword_(superPass, superSalt);
+    upsertAuthRecord_(ss, {
+      nicNo: superUsername,
+      passwordHash: superHash,
+      salt: superSalt,
+      roles: ['SUPER_ADMIN'],
+      assignedDesignations: ['*'],
+      mustChangePassword: false,
+      isActive: true,
+      lastLoginAt: ''
+    });
+
+    if (sysNic && sysNic !== superUsername) {
+      upsertAuthRecord_(ss, {
+        nicNo: sysNic,
+        passwordHash: '',
+        salt: '',
+        roles: ['SYSTEM_ADMIN', 'ADMIN_VIEWER', 'OFFICER'],
+        assignedDesignations: [],
+        mustChangePassword: true,
+        isActive: true,
+        lastLoginAt: ''
+      });
+    }
+
+    appendAudit_(ss, superUsername, 'Super Admin', 'BOOTSTRAP', superUsername, 'Initialized PFMS system & common password.');
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function handleLogin_(ss, req) {
+  const loginId = normalizeId_(req.nicNo);
+  const password = String(req.password || '');
+  if (!loginId || !password) {
+    return { ok: false, error: 'INVALID_CREDENTIALS', message: 'NIC / Username and Password are required.' };
+  }
+
+  const config = getSystemConfig_(ss);
+  if (!config.initialized) {
+    return { ok: false, error: 'NOT_INITIALIZED', message: 'System has not been initialized yet.' };
+  }
+
+  const staffMap = getStaffMapByNic_(ss);
+  let authRec = getAuthRecord_(ss, loginId);
+  const staffProfile = staffMap[loginId] || null;
+
+  if (!authRec && staffProfile) {
+    authRec = {
+      nicNo: loginId,
+      passwordHash: '',
+      salt: '',
+      roles: ['OFFICER'],
+      assignedDesignations: [],
+      mustChangePassword: true,
+      isActive: true,
+      lastLoginAt: ''
+    };
+    upsertAuthRecord_(ss, authRec);
+  }
+
+  if (!authRec || !authRec.isActive) {
+    return { ok: false, error: 'INVALID_CREDENTIALS', message: 'Account not found or disabled.' };
+  }
+
+  let verified = false;
+  let loggedWithCommon = false;
+
+  if (authRec.passwordHash && authRec.salt) {
+    verified = constantTimeEqual_(hashPassword_(password, authRec.salt), authRec.passwordHash);
+  } else {
+    verified = constantTimeEqual_(hashPassword_(password, config.commonPassSalt), config.commonPassHash);
+    if (verified) loggedWithCommon = true;
+  }
+
+  if (!verified) {
+    return { ok: false, error: 'INVALID_CREDENTIALS', message: 'Incorrect NIC/Username or Password.' };
+  }
+
+  authRec.lastLoginAt = new Date().toISOString();
+  if (loggedWithCommon) {
+    authRec.mustChangePassword = true;
+  }
+  upsertAuthRecord_(ss, authRec);
+
+  const userObj = buildUserAccount_(authRec, staffProfile);
+  const token = signToken_(authRec.nicNo, authRec.roles);
+
+  return {
+    ok: true,
+    token: token,
+    user: userObj
+  };
+}
+
+/* -------------------- STAFF REGISTER CRUD -------------------- */
+
+function handleGetStaff_(ss, authRec) {
+  const allRows = readAllStaffRecords_(ss);
+  const roles = authRec.roles || [];
+  let filtered = [];
+
+  if (roles.indexOf('SUPER_ADMIN') !== -1 || roles.indexOf('SYSTEM_ADMIN') !== -1 || roles.indexOf('ADMIN_VIEWER') !== -1) {
+    filtered = allRows;
+  } else if (roles.indexOf('SUBJECT_OFFICER') !== -1) {
+    const allowed = (authRec.assignedDesignations || []).map(function (d) { return d.trim().toLowerCase(); });
+    const allowAll = allowed.indexOf('*') !== -1;
+    filtered = allRows.filter(function (row) {
+      if (normalizeId_(row.NIC_NO) === authRec.nicNo) return true;
+      if (allowAll) return true;
+      return allowed.indexOf(String(row.DESIGNATION || '').trim().toLowerCase()) !== -1;
+    });
+  } else {
+    filtered = allRows.filter(function (row) {
+      return normalizeId_(row.NIC_NO) === authRec.nicNo;
+    });
+  }
+
+  return { ok: true, records: filtered };
+}
+
+function handleUpsertStaff_(ss, authRec, record) {
+  if (!record || typeof record !== 'object') {
+    return { ok: false, error: 'INVALID_RECORD', message: 'Missing staff record.' };
+  }
+  const nic = normalizeId_(record.NIC_NO);
+  if (!nic) {
+    return { ok: false, error: 'MISSING_NIC', message: 'NIC_NO is required.' };
+  }
+  record.NIC_NO = nic;
+
+  if (!canManageDesignation_(authRec, record.DESIGNATION)) {
+    return { ok: false, error: 'FORBIDDEN', message: 'You do not have permission to manage officers of designation: ' + record.DESIGNATION };
+  }
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const sheet = getStaffSheet_(ss);
+    if (!sheet) {
+      return { ok: false, error: 'SHEET_MISSING', message: 'staff Registar tab not found.' };
+    }
+
+    const headerInfo = getHeaderIndexMap_(sheet);
+    const data = sheet.getDataRange().getValues();
+    const nicColIdx = headerInfo.firstIndexByHeader['NIC_NO'];
+    let targetRowNum = -1;
+
+    if (nicColIdx !== undefined) {
+      for (var r = 1; r < data.length; r++) {
+        if (normalizeId_(data[r][nicColIdx]) === nic) {
+          targetRowNum = r + 1;
+          break;
+        }
+      }
+    }
+
+    if (targetRowNum !== -1) {
+      const existingDesigIdx = headerInfo.firstIndexByHeader['DESIGNATION'];
+      const existingDesig = existingDesigIdx !== undefined ? String(data[targetRowNum - 1][existingDesigIdx] || '') : '';
+      if (!canManageDesignation_(authRec, existingDesig)) {
+        return { ok: false, error: 'FORBIDDEN', message: 'Cannot edit an officer outside your assigned designations.' };
+      }
+      const existingRow = data[targetRowNum - 1];
+      const updatedRow = applyRecordToRow_(existingRow, headerInfo.headers, record);
+      sheet.getRange(targetRowNum, 1, 1, headerInfo.headers.length).setValues([updatedRow]);
+    } else {
+      const emptyRow = new Array(headerInfo.headers.length).fill('');
+      const newRow = applyRecordToRow_(emptyRow, headerInfo.headers, record);
+      sheet.appendRow(newRow);
+    }
+
+    appendAudit_(ss, authRec.nicNo, authRec.nicNo, targetRowNum === -1 ? 'CREATE_STAFF' : 'UPDATE_STAFF', nic, 'Saved record for ' + (record.FULL_NAME_ENGLISH || record.FULL_NAME || nic));
+    return { ok: true, record: record };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function handleBulkImport_(ss, authRec, records) {
+  if (!Array.isArray(records) || records.length === 0) {
+    return { ok: false, error: 'EMPTY_IMPORT', message: 'No records supplied.' };
+  }
+  let imported = 0;
+  let skipped = 0;
+  for (var i = 0; i < records.length; i++) {
+    const res = handleUpsertStaff_(ss, authRec, records[i]);
+    if (res.ok) imported++;
+    else skipped++;
+  }
+  return { ok: true, imported: imported, skipped: skipped };
+}
+
+/* -------------------- GOOGLE DRIVE DOCUMENT VAULT (_PFMS_DOCS) -------------------- */
+
+function handleGetStaffDocs_(ss, authRec, targetNic) {
+  const nic = normalizeId_(targetNic);
+  const staffMap = getStaffMapByNic_(ss);
+  const targetStaff = staffMap[nic];
+  const isOwner = authRec.nicNo === nic;
+  const isPrivileged = authRec.roles.indexOf('SUPER_ADMIN') !== -1 ||
+    authRec.roles.indexOf('SYSTEM_ADMIN') !== -1 ||
+    authRec.roles.indexOf('ADMIN_VIEWER') !== -1 ||
+    (targetStaff && canManageDesignation_(authRec, targetStaff.DESIGNATION));
+
+  if (!isOwner && !isPrivileged) {
+    return { ok: false, error: 'FORBIDDEN', message: 'Not authorized to view documents for this officer.' };
+  }
+
+  ensureHiddenSheets_(ss);
+  const sheet = ss.getSheetByName(DOCS_SHEET_NAME);
+  if (!sheet || sheet.getLastRow() < 2) return { ok: true, docs: [] };
+  const rows = sheet.getDataRange().getValues().slice(1);
+  const docs = [];
+  for (var i = 0; i < rows.length; i++) {
+    if (normalizeId_(rows[i][1]) === nic) {
+      docs.push({
+        id: String(rows[i][0]),
+        nicNo: nic,
+        title: String(rows[i][2]),
+        category: String(rows[i][3]),
+        driveUrl: String(rows[i][4]),
+        addedBy: String(rows[i][5]),
+        addedAt: String(rows[i][6])
+      });
+    }
+  }
+  return { ok: true, docs: docs };
+}
+
+function handleAddStaffDoc_(ss, authRec, req) {
+  const nic = normalizeId_(req.nicNo);
+  const title = String(req.title || '').trim();
+  const category = String(req.category || 'Other').trim();
+  const driveUrl = String(req.driveUrl || '').trim();
+
+  if (!nic || !title || !/^https?:\/\//i.test(driveUrl)) {
+    return { ok: false, error: 'INVALID_DOC', message: 'Valid NIC, document title, and https:// Google Drive URL are required.' };
+  }
+
+  const staffMap = getStaffMapByNic_(ss);
+  const targetStaff = staffMap[nic];
+  if (!targetStaff || !canManageDesignation_(authRec, targetStaff.DESIGNATION)) {
+    return { ok: false, error: 'FORBIDDEN', message: 'Only authorized administrators or assigned Subject Officers can attach documents.' };
+  }
+
+  ensureHiddenSheets_(ss);
+  const sheet = ss.getSheetByName(DOCS_SHEET_NAME);
+  const docObj = {
+    id: 'doc-' + Utilities.getUuid().slice(0, 8),
+    nicNo: nic,
+    title: title,
+    category: category,
+    driveUrl: driveUrl,
+    addedBy: authRec.nicNo,
+    addedAt: new Date().toISOString()
+  };
+  sheet.appendRow([docObj.id, docObj.nicNo, docObj.title, docObj.category, docObj.driveUrl, docObj.addedBy, docObj.addedAt]);
+  appendAudit_(ss, authRec.nicNo, authRec.nicNo, 'ADD_DOC_LINK', nic, 'Attached: ' + title);
+  return { ok: true, doc: docObj };
+}
+
+function handleDeleteStaffDoc_(ss, authRec, req) {
+  const docId = String(req.docId || '').trim();
+  const nic = normalizeId_(req.nicNo);
+  const staffMap = getStaffMapByNic_(ss);
+  const targetStaff = staffMap[nic];
+  if (!targetStaff || !canManageDesignation_(authRec, targetStaff.DESIGNATION)) {
+    return { ok: false, error: 'FORBIDDEN', message: 'Not authorized to remove document links.' };
+  }
+
+  const sheet = ss.getSheetByName(DOCS_SHEET_NAME);
+  if (!sheet || sheet.getLastRow() < 2) return { ok: true };
+  const rows = sheet.getDataRange().getValues();
+  for (var r = rows.length - 1; r >= 1; r--) {
+    if (String(rows[r][0]) === docId && normalizeId_(rows[r][1]) === nic) {
+      sheet.deleteRow(r + 1);
+      appendAudit_(ss, authRec.nicNo, authRec.nicNo, 'DELETE_DOC_LINK', nic, 'Removed doc ' + docId);
+      break;
+    }
+  }
+  return { ok: true };
+}
+
+/* -------------------- ROLE MANAGEMENT & TRANSFER -------------------- */
+
+function handleListUsers_(ss, authRec) {
+  const isSuper = authRec.roles.indexOf('SUPER_ADMIN') !== -1;
+  const isSysAdmin = authRec.roles.indexOf('SYSTEM_ADMIN') !== -1;
+  if (!isSuper && !isSysAdmin) {
+    return { ok: false, error: 'FORBIDDEN', message: 'Only Administrators can list user accounts.' };
+  }
+
+  const staffList = readAllStaffRecords_(ss);
+  const authMap = getAllAuthMap_(ss);
+  const users = [];
+  const seenNics = {};
+
+  for (var i = 0; i < staffList.length; i++) {
+    const s = staffList[i];
+    const nic = normalizeId_(s.NIC_NO);
+    if (!nic) continue;
+    seenNics[nic] = true;
+    const auth = authMap[nic] || {
+      nicNo: nic,
+      roles: ['OFFICER'],
+      assignedDesignations: [],
+      mustChangePassword: true,
+      isActive: true,
+      lastLoginAt: ''
+    };
+    if (!isSuper && auth.roles.indexOf('SUPER_ADMIN') !== -1) continue;
+    users.push(buildUserAccount_(auth, s));
+  }
+
+  const authKeys = Object.keys(authMap);
+  for (var j = 0; j < authKeys.length; j++) {
+    const nic = authKeys[j];
+    if (seenNics[nic]) continue;
+    const auth = authMap[nic];
+    if (!isSuper && auth.roles.indexOf('SUPER_ADMIN') !== -1) continue;
+    users.push(buildUserAccount_(auth, null));
+  }
+
+  return { ok: true, users: users };
+}
+
+function handleAssignRoles_(ss, authRec, req) {
+  const isSuper = authRec.roles.indexOf('SUPER_ADMIN') !== -1;
+  const isSysAdmin = authRec.roles.indexOf('SYSTEM_ADMIN') !== -1;
+  if (!isSuper && !isSysAdmin) {
+    return { ok: false, error: 'FORBIDDEN', message: 'Only System Admin can assign roles.' };
+  }
+
+  const targetNic = normalizeId_(req.targetNic);
+  let newRoles = Array.isArray(req.roles) ? req.roles : ['OFFICER'];
+  const assignedDesignations = Array.isArray(req.assignedDesignations) ? req.assignedDesignations : [];
+
+  if (!isSuper) {
+    newRoles = newRoles.filter(function (r) { return r !== 'SUPER_ADMIN'; });
+  }
+  if (newRoles.indexOf('OFFICER') === -1) {
+    newRoles.push('OFFICER');
+  }
+
+  const existing = getAuthRecord_(ss, targetNic) || {
+    nicNo: targetNic,
+    passwordHash: '',
+    salt: '',
+    roles: ['OFFICER'],
+    assignedDesignations: [],
+    mustChangePassword: true,
+    isActive: true,
+    lastLoginAt: ''
+  };
+
+  if (!isSuper && existing.roles.indexOf('SUPER_ADMIN') !== -1) {
+    return { ok: false, error: 'FORBIDDEN', message: 'Cannot modify this account.' };
+  }
+
+  existing.roles = newRoles;
+  existing.assignedDesignations = assignedDesignations;
+  upsertAuthRecord_(ss, existing);
+
+  appendAudit_(ss, authRec.nicNo, authRec.nicNo, 'ASSIGN_ROLES', targetNic, 'Roles: ' + newRoles.join(',') + ' | Designations: ' + assignedDesignations.join(','));
+  return { ok: true };
+}
+
+function handleTransferSystemAdmin_(ss, authRec, req) {
+  const isSuper = authRec.roles.indexOf('SUPER_ADMIN') !== -1;
+  const isSysAdmin = authRec.roles.indexOf('SYSTEM_ADMIN') !== -1;
+  if (!isSuper && !isSysAdmin) {
+    return { ok: false, error: 'FORBIDDEN', message: 'Only System Admin or Super Admin can transfer System Admin role.' };
+  }
+
+  const targetNic = normalizeId_(req.targetNic);
+  if (!targetNic || targetNic === authRec.nicNo) {
+    return { ok: false, error: 'INVALID_TARGET', message: 'Select a different officer NIC for transfer.' };
+  }
+
+  const targetAuth = getAuthRecord_(ss, targetNic) || {
+    nicNo: targetNic,
+    passwordHash: '',
+    salt: '',
+    roles: ['OFFICER'],
+    assignedDesignations: [],
+    mustChangePassword: true,
+    isActive: true,
+    lastLoginAt: ''
+  };
+
+  if (!isSuper && targetAuth.roles.indexOf('SUPER_ADMIN') !== -1) {
+    return { ok: false, error: 'FORBIDDEN', message: 'Invalid transfer target.' };
+  }
+
+  if (targetAuth.roles.indexOf('SYSTEM_ADMIN') === -1) targetAuth.roles.push('SYSTEM_ADMIN');
+  if (targetAuth.roles.indexOf('ADMIN_VIEWER') === -1) targetAuth.roles.push('ADMIN_VIEWER');
+  if (targetAuth.roles.indexOf('OFFICER') === -1) targetAuth.roles.push('OFFICER');
+  upsertAuthRecord_(ss, targetAuth);
+
+  if (isSysAdmin && !isSuper) {
+    authRec.roles = ['OFFICER'];
+    authRec.assignedDesignations = [];
+    upsertAuthRecord_(ss, authRec);
+  }
+
+  appendAudit_(ss, authRec.nicNo, authRec.nicNo, 'TRANSFER_SYSTEM_ADMIN', targetNic, 'System Admin authority transferred; outgoing admin set to normal officer.');
+  return { ok: true, demotedSelf: isSysAdmin && !isSuper };
+}
+
+/* -------------------- PASSWORD MANAGEMENT -------------------- */
+
+function handleChangePassword_(ss, authRec, req) {
+  const oldPass = String(req.oldPassword || '');
+  const newPass = String(req.newPassword || '');
+  if (newPass.length < 6) {
+    return { ok: false, error: 'WEAK_PASSWORD', message: 'New password must be at least 6 characters.' };
+  }
+
+  const config = getSystemConfig_(ss);
+  let oldOk = false;
+  if (authRec.passwordHash && authRec.salt) {
+    oldOk = constantTimeEqual_(hashPassword_(oldPass, authRec.salt), authRec.passwordHash);
+  } else {
+    oldOk = constantTimeEqual_(hashPassword_(oldPass, config.commonPassSalt), config.commonPassHash);
+  }
+
+  if (!oldOk) {
+    return { ok: false, error: 'WRONG_PASSWORD', message: 'Current password is incorrect.' };
+  }
+
+  const newSalt = Utilities.getUuid();
+  authRec.salt = newSalt;
+  authRec.passwordHash = hashPassword_(newPass, newSalt);
+  authRec.mustChangePassword = false;
+  upsertAuthRecord_(ss, authRec);
+
+  appendAudit_(ss, authRec.nicNo, authRec.nicNo, 'CHANGE_PASSWORD', authRec.nicNo, 'Account updated password.');
+  return { ok: true };
+}
+
+function handleResetPassword_(ss, authRec, req) {
+  const targetNic = normalizeId_(req.targetNic);
+  const staffMap = getStaffMapByNic_(ss);
+  const targetStaff = staffMap[targetNic];
+  const isSuper = authRec.roles.indexOf('SUPER_ADMIN') !== -1;
+  const isSysAdmin = authRec.roles.indexOf('SYSTEM_ADMIN') !== -1;
+  const isSubjAllowed = targetStaff ? canManageDesignation_(authRec, targetStaff.DESIGNATION) : false;
+
+  if (!isSuper && !isSysAdmin && !isSubjAllowed) {
+    return { ok: false, error: 'FORBIDDEN', message: 'No permission to reset this officer password.' };
+  }
+
+  const targetAuth = getAuthRecord_(ss, targetNic) || {
+    nicNo: targetNic,
+    passwordHash: '',
+    salt: '',
+    roles: ['OFFICER'],
+    assignedDesignations: [],
+    mustChangePassword: true,
+    isActive: true,
+    lastLoginAt: ''
+  };
+
+  if (!isSuper && targetAuth.roles.indexOf('SUPER_ADMIN') !== -1) {
+    return { ok: false, error: 'FORBIDDEN', message: 'Cannot reset this account.' };
+  }
+
+  targetAuth.passwordHash = '';
+  targetAuth.salt = '';
+  targetAuth.mustChangePassword = true;
+  upsertAuthRecord_(ss, targetAuth);
+
+  appendAudit_(ss, authRec.nicNo, authRec.nicNo, 'RESET_PASSWORD', targetNic, 'Password reset to Common Password.');
+  return { ok: true };
+}
+
+function handleUpdateCommonPassword_(ss, authRec, req) {
+  const isSuper = authRec.roles.indexOf('SUPER_ADMIN') !== -1;
+  const isSysAdmin = authRec.roles.indexOf('SYSTEM_ADMIN') !== -1;
+  if (!isSuper && !isSysAdmin) {
+    return { ok: false, error: 'FORBIDDEN', message: 'Only System Admin can update the Common Password.' };
+  }
+  const newCommon = String(req.newCommonPassword || '');
+  if (newCommon.length < 4) {
+    return { ok: false, error: 'WEAK_PASSWORD', message: 'Common password must be at least 4 characters.' };
+  }
+
+  const salt = Utilities.getUuid();
+  const hash = hashPassword_(newCommon, salt);
+  const configSheet = ss.getSheetByName(CONFIG_SHEET_NAME);
+  const data = configSheet.getDataRange().getValues();
+  for (var r = 1; r < data.length; r++) {
+    if (data[r][0] === 'COMMON_PASS_HASH') configSheet.getRange(r + 1, 2).setValue(hash);
+    if (data[r][0] === 'COMMON_PASS_SALT') configSheet.getRange(r + 1, 2).setValue(salt);
+  }
+  appendAudit_(ss, authRec.nicNo, authRec.nicNo, 'UPDATE_COMMON_PASSWORD', '', 'Updated office Common Password.');
+  return { ok: true };
+}
+
+function handleGetAuditLogs_(ss, authRec) {
+  const isSuper = authRec.roles.indexOf('SUPER_ADMIN') !== -1;
+  const isSysAdmin = authRec.roles.indexOf('SYSTEM_ADMIN') !== -1;
+  if (!isSuper && !isSysAdmin) {
+    return { ok: false, error: 'FORBIDDEN', message: 'Audit logs are restricted to Administrators.' };
+  }
+  const sheet = ss.getSheetByName(AUDIT_SHEET_NAME);
+  if (!sheet || sheet.getLastRow() < 2) return { ok: true, logs: [] };
+  const rows = sheet.getDataRange().getValues().slice(1);
+  const authMap = getAllAuthMap_(ss);
+  const logs = [];
+  for (var i = rows.length - 1; i >= Math.max(0, rows.length - 150); i--) {
+    const actorNic = normalizeId_(rows[i][1]);
+    const actorAuth = authMap[actorNic];
+    if (!isSuper && actorAuth && actorAuth.roles.indexOf('SUPER_ADMIN') !== -1) {
+      continue;
+    }
+    logs.push({
+      id: 'log-' + i,
+      timestamp: String(rows[i][0] || ''),
+      actorNic: actorNic,
+      actorName: String(rows[i][2] || actorNic),
+      action: String(rows[i][3] || ''),
+      targetNic: String(rows[i][4] || ''),
+      details: String(rows[i][5] || '')
+    });
+  }
+  return { ok: true, logs: logs };
+}
+
+/* -------------------- SHEET & SECURITY HELPERS -------------------- */
+
+function getStaffSheet_(ss) {
+  for (var i = 0; i < STAFF_SHEET_NAMES.length; i++) {
+    const s = ss.getSheetByName(STAFF_SHEET_NAMES[i]);
+    if (s) return s;
+  }
+  return null;
+}
+
+function getHeaderIndexMap_(sheet) {
+  const lastCol = Math.max(1, sheet.getLastColumn());
+  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) {
+    return String(h || '').trim();
+  });
+  const firstIndexByHeader = {};
+  for (var c = 0; c < headers.length; c++) {
+    if (headers[c] && firstIndexByHeader[headers[c]] === undefined) {
+      firstIndexByHeader[headers[c]] = c;
+    }
+  }
+  return { headers: headers, firstIndexByHeader: firstIndexByHeader };
+}
+
+function readAllStaffRecords_(ss) {
+  const sheet = getStaffSheet_(ss);
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  const data = sheet.getDataRange().getDisplayValues();
+  const headers = data[0].map(function (h) { return String(h || '').trim(); });
+  const records = [];
+
+  for (var r = 1; r < data.length; r++) {
+    const row = data[r];
+    const rec = {};
+    for (var h = 0; h < EXPECTED_HEADERS.length; h++) {
+      rec[EXPECTED_HEADERS[h]] = '';
+    }
+    for (var c = 0; c < headers.length; c++) {
+      const colName = headers[c];
+      if (!colName) continue;
+      const cellVal = String(row[c] || '').trim();
+      if (cellVal !== '' || rec[colName] === '') {
+        rec[colName] = cellVal;
+      }
+    }
+    if (rec.NIC_NO) rec.NIC_NO = normalizeId_(rec.NIC_NO);
+    if (rec.STAFF_ID || rec.NIC_NO || rec.FULL_NAME) {
+      records.push(rec);
+    }
+  }
+  return records;
+}
+
+function applyRecordToRow_(rowArray, sheetHeaders, record) {
+  const out = rowArray.slice();
+  for (var c = 0; c < sheetHeaders.length; c++) {
+    const h = sheetHeaders[c];
+    if (h && Object.prototype.hasOwnProperty.call(record, h)) {
+      out[c] = record[h] !== undefined && record[h] !== null ? String(record[h]) : '';
+    }
+  }
+  return out;
+}
+
+function getStaffMapByNic_(ss) {
+  const list = readAllStaffRecords_(ss);
+  const map = {};
+  for (var i = 0; i < list.length; i++) {
+    const nic = normalizeId_(list[i].NIC_NO);
+    if (nic) map[nic] = list[i];
+  }
+  return map;
+}
+
+function canManageDesignation_(authRec, designation) {
+  const roles = authRec.roles || [];
+  if (roles.indexOf('SUPER_ADMIN') !== -1 || roles.indexOf('SYSTEM_ADMIN') !== -1) return true;
+  if (roles.indexOf('SUBJECT_OFFICER') === -1) return false;
+  const assigned = (authRec.assignedDesignations || []).map(function (d) { return d.trim().toLowerCase(); });
+  if (assigned.indexOf('*') !== -1) return true;
+  return assigned.indexOf(String(designation || '').trim().toLowerCase()) !== -1;
+}
+
+function ensureHiddenSheets_(ss) {
+  var authSheet = ss.getSheetByName(AUTH_SHEET_NAME);
+  if (!authSheet) {
+    authSheet = ss.insertSheet(AUTH_SHEET_NAME);
+    authSheet.appendRow(['NIC_NO', 'PASSWORD_HASH', 'SALT', 'ROLES_JSON', 'ASSIGNED_DESIGNATIONS_JSON', 'MUST_CHANGE_PASSWORD', 'IS_ACTIVE', 'LAST_LOGIN_AT']);
+    authSheet.hideSheet();
+  }
+  var cfgSheet = ss.getSheetByName(CONFIG_SHEET_NAME);
+  if (!cfgSheet) {
+    cfgSheet = ss.insertSheet(CONFIG_SHEET_NAME);
+    cfgSheet.appendRow(['KEY', 'VALUE']);
+    cfgSheet.hideSheet();
+  }
+  var auditSheet = ss.getSheetByName(AUDIT_SHEET_NAME);
+  if (!auditSheet) {
+    auditSheet = ss.insertSheet(AUDIT_SHEET_NAME);
+    auditSheet.appendRow(['TIMESTAMP', 'ACTOR_NIC', 'ACTOR_NAME', 'ACTION', 'TARGET_NIC', 'DETAILS']);
+    auditSheet.hideSheet();
+  }
+  var docsSheet = ss.getSheetByName(DOCS_SHEET_NAME);
+  if (!docsSheet) {
+    docsSheet = ss.insertSheet(DOCS_SHEET_NAME);
+    docsSheet.appendRow(['DOC_ID', 'NIC_NO', 'TITLE', 'CATEGORY', 'DRIVE_URL', 'ADDED_BY', 'ADDED_AT']);
+    docsSheet.hideSheet();
+  }
+}
+
+function getSystemConfig_(ss) {
+  const sheet = ss.getSheetByName(CONFIG_SHEET_NAME);
+  const res = { initialized: false, commonPassHash: '', commonPassSalt: '' };
+  if (!sheet || sheet.getLastRow() < 2) return res;
+  const rows = sheet.getDataRange().getValues();
+  for (var r = 1; r < rows.length; r++) {
+    if (rows[r][0] === 'INITIALIZED') res.initialized = String(rows[r][1]) === 'TRUE';
+    if (rows[r][0] === 'COMMON_PASS_HASH') res.commonPassHash = String(rows[r][1] || '');
+    if (rows[r][0] === 'COMMON_PASS_SALT') res.commonPassSalt = String(rows[r][1] || '');
+  }
+  return res;
+}
+
+function getAllAuthMap_(ss) {
+  const sheet = ss.getSheetByName(AUTH_SHEET_NAME);
+  const map = {};
+  if (!sheet || sheet.getLastRow() < 2) return map;
+  const rows = sheet.getDataRange().getValues();
+  for (var r = 1; r < rows.length; r++) {
+    const nic = normalizeId_(rows[r][0]);
+    if (!nic) continue;
+    map[nic] = {
+      nicNo: nic,
+      passwordHash: String(rows[r][1] || ''),
+      salt: String(rows[r][2] || ''),
+      roles: safeJsonParse_(rows[r][3], ['OFFICER']),
+      assignedDesignations: safeJsonParse_(rows[r][4], []),
+      mustChangePassword: String(rows[r][5]) !== 'FALSE',
+      isActive: String(rows[r][6]) !== 'FALSE',
+      lastLoginAt: String(rows[r][7] || '')
+    };
+  }
+  return map;
+}
+
+function getAuthRecord_(ss, id) {
+  return getAllAuthMap_(ss)[normalizeId_(id)] || null;
+}
+
+function upsertAuthRecord_(ss, rec) {
+  ensureHiddenSheets_(ss);
+  const sheet = ss.getSheetByName(AUTH_SHEET_NAME);
+  const id = normalizeId_(rec.nicNo);
+  const rows = sheet.getDataRange().getValues();
+  const payload = [
+    id,
+    rec.passwordHash || '',
+    rec.salt || '',
+    JSON.stringify(rec.roles || ['OFFICER']),
+    JSON.stringify(rec.assignedDesignations || []),
+    rec.mustChangePassword ? 'TRUE' : 'FALSE',
+    rec.isActive !== false ? 'TRUE' : 'FALSE',
+    rec.lastLoginAt || ''
+  ];
+  for (var r = 1; r < rows.length; r++) {
+    if (normalizeId_(rows[r][0]) === id) {
+      sheet.getRange(r + 1, 1, 1, payload.length).setValues([payload]);
+      return;
+    }
+  }
+  sheet.appendRow(payload);
+}
+
+function buildUserAccount_(authRec, staffProfile) {
+  const isSuper = authRec.roles.indexOf('SUPER_ADMIN') !== -1;
+  return {
+    nicNo: authRec.nicNo,
+    staffId: staffProfile ? staffProfile.STAFF_ID : (isSuper ? 'SUPER-ADMIN' : 'ADMIN'),
+    fullName: staffProfile ? (staffProfile.FULL_NAME || staffProfile.FULL_NAME_ENGLISH || authRec.nicNo) : (isSuper ? 'Super Administrator' : 'System Account'),
+    fullNameEnglish: staffProfile ? staffProfile.FULL_NAME_ENGLISH : (isSuper ? 'Super Administrator' : ''),
+    designation: staffProfile ? staffProfile.DESIGNATION : (isSuper ? 'Super Administrator' : 'System Administrator'),
+    division: staffProfile ? (staffProfile.DIVISION_ENGLISH || staffProfile.DIVISION) : 'IT & Governance',
+    roles: authRec.roles || ['OFFICER'],
+    assignedDesignations: authRec.assignedDesignations || [],
+    mustChangePassword: Boolean(authRec.mustChangePassword),
+    isActive: authRec.isActive !== false,
+    lastLoginAt: authRec.lastLoginAt || ''
+  };
+}
+
+function appendAudit_(ss, actorNic, actorName, action, targetNic, details) {
+  const sheet = ss.getSheetByName(AUDIT_SHEET_NAME);
+  if (!sheet) return;
+  sheet.appendRow([new Date().toISOString(), actorNic, actorName, action, targetNic || '', details || '']);
+}
+
+function getSigningSecret_() {
+  const props = PropertiesService.getScriptProperties();
+  var secret = props.getProperty('PFMS_HMAC_SECRET');
+  if (!secret) {
+    secret = Utilities.getUuid() + '-' + Utilities.getUuid();
+    props.setProperty('PFMS_HMAC_SECRET', secret);
+  }
+  return secret;
+}
+
+function signToken_(nicNo, roles) {
+  const payload = {
+    nicNo: nicNo,
+    roles: roles,
+    exp: Date.now() + 1000 * 60 * 60 * 12
+  };
+  const encoded = Utilities.base64EncodeWebSafe(JSON.stringify(payload));
+  const sigBytes = Utilities.computeHmacSha256Signature(encoded, getSigningSecret_());
+  const sig = Utilities.base64EncodeWebSafe(sigBytes);
+  return encoded + '.' + sig;
+}
+
+function verifyToken_(token) {
+  if (!token || typeof token !== 'string' || token.indexOf('.') === -1) return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const encoded = parts[0];
+  const sig = parts[1];
+  const expectedSigBytes = Utilities.computeHmacSha256Signature(encoded, getSigningSecret_());
+  const expectedSig = Utilities.base64EncodeWebSafe(expectedSigBytes);
+  if (!constantTimeEqual_(sig, expectedSig)) return null;
+  const payloadJson = Utilities.newBlob(Utilities.base64DecodeWebSafe(encoded)).getDataAsString();
+  const payload = JSON.parse(payloadJson);
+  if (!payload || !payload.nicNo || Date.now() > Number(payload.exp || 0)) return null;
+  return payload;
+}
+
+function hashPassword_(password, salt) {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + ':' + password);
+  return bytes.map(function (b) {
+    var v = (b < 0) ? b + 256 : b;
+    return ('0' + v.toString(16)).slice(-2);
+  }).join('');
+}
+
+function constantTimeEqual_(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  var diff = 0;
+  for (var i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function normalizeId_(val) {
+  return String(val || '').trim().replace(/\s+/g, '').toUpperCase();
+}
+
+function safeJsonParse_(str, fallback) {
+  try {
+    return JSON.parse(String(str || ''));
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function jsonOut_(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}

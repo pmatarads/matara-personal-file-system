@@ -1,0 +1,6 @@
+{
+  "name": "Matara DS — Personal File Management System",
+  "description": "Modern trilingual Personal File Management System for Matara Divisional Secretariat officers via Cloudflare Pages, Google Apps Script, and Google Sheets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
