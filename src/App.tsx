@@ -13,7 +13,9 @@ import {
   KeyRound,
   LogOut,
   Menu,
+  Moon,
   ShieldAlert,
+  Sun,
   UserCheck,
   Users,
   X,
@@ -51,6 +53,10 @@ type WorkspaceTab =
   | 'deploy_ideas'
   | 'super_vault';
 
+type ThemeMode = 'light' | 'dark';
+
+const THEME_STORAGE_KEY = 'matara_pfms_theme';
+
 export default function App() {
   const [status, setStatus] = useState<SystemStatusInfo>({
     initialized: false,
@@ -68,8 +74,27 @@ export default function App() {
   const [editingStaff, setEditingStaff] = useState<StaffRecord | null | undefined>(undefined);
   const [showChangePass, setShowChangePass] = useState(false);
   const [lang, setLang] = useState<TrilingualLang>('si');
+  const [theme, setTheme] = useState<ThemeMode>(() => {
+    try {
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      return saved === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [globalNotice, setGlobalNotice] = useState('');
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Ignore storage failures
+    }
+  }, [theme]);
+
+  const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
 
   const refreshStatus = useCallback(async () => {
     try {
@@ -126,7 +151,7 @@ export default function App() {
   const handleSelfDemoted = () => {
     handleSignOut();
     setGlobalNotice(
-      'System Admin authority has been transferred. Your account is now a Normal Officer user — please sign in again.'
+      'System Admin බලය පවරා දෙන ලදී. ඔබේ ගිණුම දැන් සාමාන්‍ය නිලධාරී ගිණුමක් බැවින් කරුණාකර නැවත පිවිසෙන්න.'
     );
   };
 
@@ -163,8 +188,8 @@ export default function App() {
 
   if (!statusLoaded) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center text-xs text-slate-500">
-        Loading Matara Divisional Secretariat PFMS...
+      <div className="min-h-screen bg-slate-100 dark:bg-slate-950 flex items-center justify-center text-xs text-slate-600 dark:text-slate-400">
+        මාතර ප්‍රාදේශීය ලේකම් කාර්යාලය · පුද්ගලික ලිපිගොනු පද්ධතිය පූරණය වෙමින් පවතී...
       </div>
     );
   }
@@ -179,6 +204,8 @@ export default function App() {
         )}
         <LoginView
           status={status}
+          theme={theme}
+          onToggleTheme={toggleTheme}
           onRefreshStatus={refreshStatus}
           onLoginSuccess={handleLoginSuccess}
         />
@@ -247,16 +274,23 @@ export default function App() {
   const currentTabTitle = activeNav.find((n) => n.id === activeTab)?.label || ui.common.workspace;
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
-      {/* Sidebar Navigation (Desktop) */}
-      <aside className="no-print hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white border-r border-slate-200">
-        <div className="h-16 px-5 border-b border-slate-200 flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-teal-900 flex items-center justify-center shrink-0">
+    <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex relative transition-colors duration-200">
+      {/* Ambient Glassmorphism Backdrop Mesh */}
+      <div className="no-print fixed inset-0 overflow-hidden pointer-events-none z-0" aria-hidden="true">
+        <div className="absolute -top-32 -left-24 w-[42rem] h-[42rem] rounded-full bg-gradient-to-br from-teal-400/20 via-cyan-300/15 to-transparent dark:from-teal-500/20 dark:via-emerald-500/10 blur-3xl" />
+        <div className="absolute top-1/3 -right-32 w-[38rem] h-[38rem] rounded-full bg-gradient-to-tl from-sky-400/15 via-teal-300/10 to-transparent dark:from-sky-500/15 dark:via-indigo-500/10 blur-3xl" />
+        <div className="absolute -bottom-36 left-1/3 w-[34rem] h-[34rem] rounded-full bg-gradient-to-tr from-emerald-400/15 via-teal-200/10 to-transparent dark:from-emerald-500/15 dark:via-teal-700/10 blur-3xl" />
+      </div>
+
+      {/* Sidebar Navigation (Desktop Glass) */}
+      <aside className="no-print hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 z-20 bg-white/75 dark:bg-slate-900/70 backdrop-blur-xl border-r border-slate-200/80 dark:border-white/10">
+        <div className="h-16 px-5 border-b border-slate-200/80 dark:border-white/10 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-teal-800 dark:bg-teal-600 shadow-sm flex items-center justify-center shrink-0">
             <Building2 className="w-4 h-4 text-white" />
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-slate-900 truncate">{ui.appTitle}</p>
-            <p className="text-[11px] text-slate-500 truncate">
+            <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">{ui.appTitle}</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
               {session.mode === 'gas' ? ui.liveGoogleSheets : ui.sandboxPreview}
             </p>
           </div>
@@ -274,10 +308,10 @@ export default function App() {
                   setActiveTab(item.id);
                   setSelectedStaff(null);
                 }}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium rounded-xl transition-all duration-150 whitespace-nowrap ${
                   active
-                    ? 'bg-teal-900 text-white'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                    ? 'bg-teal-800 dark:bg-teal-600 text-white shadow-sm'
+                    : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-white/70 dark:hover:bg-white/10'
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
@@ -287,13 +321,13 @@ export default function App() {
           })}
         </nav>
 
-        <div className="p-4 border-t border-slate-200 space-y-3">
+        <div className="p-4 border-t border-slate-200/80 dark:border-white/10 space-y-3 bg-white/35 dark:bg-slate-950/30">
           <div>
-            <p className="text-xs font-semibold text-slate-900 truncate">
+            <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
               {lang === 'en' ? user.fullNameEnglish || user.fullName : user.fullName || user.fullNameEnglish}
             </p>
-            <p className="text-[11px] font-mono text-slate-500 truncate">{user.nicNo}</p>
-            <p className="text-[11px] text-teal-900 mt-0.5 truncate">
+            <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">{user.nicNo}</p>
+            <p className="text-[11px] text-teal-800 dark:text-teal-300 mt-0.5 truncate">
               {user.roles.map((r) => formatRoleLabel(r)[lang]).join(' · ')}
             </p>
           </div>
@@ -302,7 +336,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setShowChangePass(true)}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md whitespace-nowrap"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white/70 dark:bg-white/10 border border-slate-200/80 dark:border-white/10 hover:bg-white dark:hover:bg-white/15 rounded-lg whitespace-nowrap transition-colors"
             >
               <KeyRound className="w-3.5 h-3.5" />
               {ui.common.password}
@@ -310,7 +344,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleSignOut}
-              className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 rounded-md whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium text-red-700 dark:text-red-300 hover:bg-red-50/80 dark:hover:bg-red-950/50 rounded-lg whitespace-nowrap transition-colors"
             >
               <LogOut className="w-3.5 h-3.5" />
               {ui.common.exit}
@@ -323,21 +357,37 @@ export default function App() {
       {mobileMenuOpen && (
         <div className="no-print fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-950/40"
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative w-64 max-w-[80vw] bg-white h-full flex flex-col border-r border-slate-200 z-10">
-            <div className="h-14 px-4 border-b border-slate-200 flex items-center justify-between">
-              <span className="text-sm font-semibold text-slate-900">{ui.appTitle}</span>
+          <div className="relative w-72 max-w-[85vw] bg-white/90 dark:bg-slate-900/90 backdrop-blur-2xl h-full flex flex-col border-r border-slate-200/80 dark:border-white/10 z-10">
+            <div className="h-14 px-4 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between">
+              <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{ui.appTitle}</span>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-1 text-slate-500"
+                className="p-1 text-slate-500 dark:text-slate-400"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <nav className="flex-1 p-3 space-y-1">
+            <div className="px-3 pt-3 pb-1 flex items-center gap-1">
+              {(['si', 'ta', 'en'] as TrilingualLang[]).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => setLang(code)}
+                  className={`flex-1 py-1.5 text-xs font-medium rounded-lg transition-colors ${
+                    lang === code
+                      ? 'bg-teal-800 dark:bg-teal-600 text-white'
+                      : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  {code === 'si' ? 'සිංහල' : code === 'ta' ? 'தமிழ்' : 'English'}
+                </button>
+              ))}
+            </div>
+            <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
               {activeNav.map((item) => {
                 const Icon = item.icon;
                 const active = activeTab === item.id;
@@ -350,8 +400,10 @@ export default function App() {
                       setSelectedStaff(null);
                       setMobileMenuOpen(false);
                     }}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium rounded-lg ${
-                      active ? 'bg-teal-900 text-white' : 'text-slate-700 hover:bg-slate-100'
+                    className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium rounded-xl ${
+                      active
+                        ? 'bg-teal-800 dark:bg-teal-600 text-white'
+                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10'
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" />
@@ -360,59 +412,69 @@ export default function App() {
                 );
               })}
             </nav>
-            <div className="p-4 border-t border-slate-200 flex items-center justify-between gap-2">
+            <div className="p-4 border-t border-slate-200/80 dark:border-white/10 space-y-3">
               <button
                 type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setShowChangePass(true);
-                }}
-                className="text-xs font-medium text-slate-700"
+                onClick={toggleTheme}
+                className="w-full flex items-center justify-center gap-2 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-white/10 rounded-lg"
               >
-                {ui.common.changePassword}
+                {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+                {theme === 'dark' ? ui.common.lightMode : ui.common.darkMode}
               </button>
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="text-xs font-medium text-red-700"
-              >
-                {ui.common.signOut}
-              </button>
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setShowChangePass(true);
+                  }}
+                  className="text-xs font-medium text-slate-700 dark:text-slate-300"
+                >
+                  {ui.common.changePassword}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="text-xs font-medium text-red-700 dark:text-red-400"
+                >
+                  {ui.common.signOut}
+                </button>
+              </div>
             </div>
           </div>
         </div>
       )}
 
       {/* Main Content Shell */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
+      <div className="relative z-10 flex-1 lg:pl-64 flex flex-col min-w-0">
         {/* Top Bar Contract: 3 Clean Zones */}
-        <header className="no-print h-16 bg-white border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between gap-6 sticky top-0 z-30">
+        <header className="no-print h-16 bg-white/70 dark:bg-slate-900/65 backdrop-blur-xl border-b border-slate-200/80 dark:border-white/10 px-4 sm:px-8 flex items-center justify-between gap-6 sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label={ui.common.openMenu}
-              className="lg:hidden p-1.5 text-slate-600 hover:text-slate-900 rounded-md"
+              className="lg:hidden p-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-md"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <span className="text-sm font-semibold text-slate-900 truncate whitespace-nowrap">
+            <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate whitespace-nowrap">
               {selectedStaff
                 ? `${currentTabTitle} / ${lang === 'en' ? selectedStaff.FULL_NAME_ENGLISH || selectedStaff.NIC_NO : selectedStaff.FULL_NAME || selectedStaff.FULL_NAME_ENGLISH || selectedStaff.NIC_NO}`
                 : `${ui.appTitle.split('·')[0].trim()} / ${currentTabTitle}`}
             </span>
           </div>
 
-          <div className="hidden sm:flex items-center gap-1 p-1 bg-slate-100 rounded-lg shrink-0">
+          <div className="hidden sm:flex items-center gap-1 p-1 bg-slate-200/60 dark:bg-slate-800/70 backdrop-blur-md border border-slate-200/70 dark:border-white/10 rounded-xl shrink-0">
             {(['si', 'ta', 'en'] as TrilingualLang[]).map((code) => (
               <button
                 key={code}
                 type="button"
                 onClick={() => setLang(code)}
-                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 ${
                   lang === code
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {code === 'si' ? 'සිංහල' : code === 'ta' ? 'தமிழ்' : 'English'}
@@ -420,11 +482,27 @@ export default function App() {
             ))}
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={ui.common.themeToggle}
+              aria-label={ui.common.themeToggle}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white/70 dark:bg-white/10 border border-slate-200/80 dark:border-white/10 hover:bg-white dark:hover:bg-white/15 rounded-xl transition-colors whitespace-nowrap shrink-0"
+            >
+              {theme === 'dark' ? (
+                <Sun className="w-3.5 h-3.5 text-amber-400" />
+              ) : (
+                <Moon className="w-3.5 h-3.5 text-slate-700" />
+              )}
+              <span className="hidden md:inline">
+                {theme === 'dark' ? ui.common.lightMode : ui.common.darkMode}
+              </span>
+            </button>
             <button
               type="button"
               onClick={() => setActiveTab('my_profile')}
-              className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg whitespace-nowrap shrink-0"
+              className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white/70 dark:bg-white/10 border border-slate-200/80 dark:border-white/10 hover:bg-white dark:hover:bg-white/15 rounded-xl whitespace-nowrap shrink-0 transition-colors"
             >
               {user.staffId || user.nicNo}
             </button>
@@ -443,11 +521,11 @@ export default function App() {
                 onEdit={(rec) => setEditingStaff(rec)}
               />
             ) : (
-              <div className="bg-white border border-slate-200 rounded-xl p-8 space-y-3">
-                <h2 className="text-base font-semibold text-slate-900">
+              <div className="glass-panel rounded-2xl p-8 space-y-3">
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                   {user.fullName} ({user.nicNo})
                 </h2>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-slate-600 dark:text-slate-300">
                   {ui.noProfileFoundDesc} ({user.roles.map((r) => formatRoleLabel(r)[lang]).join(', ')})
                 </p>
               </div>
@@ -522,29 +600,29 @@ export default function App() {
           )}
 
           {activeTab === 'super_vault' && isSuperAdmin && (
-            <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-              <h2 className="text-base font-semibold text-slate-900">
+            <div className="glass-panel rounded-2xl p-6 space-y-4">
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                 {ui.superVault.title}
               </h2>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                 {ui.superVault.desc}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-                <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
-                  <p className="text-xs text-slate-500">{ui.superVault.totalFiles}</p>
-                  <p className="text-xl font-mono font-semibold tabular-nums text-slate-900 mt-1">
+                <div className="p-4 glass-subtle rounded-xl">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{ui.superVault.totalFiles}</p>
+                  <p className="text-xl font-mono font-semibold tabular-nums text-slate-900 dark:text-white mt-1">
                     {staffList.length}
                   </p>
                 </div>
-                <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
-                  <p className="text-xs text-slate-500">{ui.superVault.backendMode}</p>
-                  <p className="text-xl font-semibold text-teal-900 mt-1">
+                <div className="p-4 glass-subtle rounded-xl">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{ui.superVault.backendMode}</p>
+                  <p className="text-xl font-semibold text-teal-800 dark:text-teal-300 mt-1">
                     {session.mode === 'gas' ? ui.liveGoogleSheets : ui.sandboxPreview}
                   </p>
                 </div>
-                <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
-                  <p className="text-xs text-slate-500">{ui.superVault.visibilityShield}</p>
-                  <p className="text-xl font-semibold text-slate-900 mt-1">
+                <div className="p-4 glass-subtle rounded-xl">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{ui.superVault.visibilityShield}</p>
+                  <p className="text-xl font-semibold text-slate-900 dark:text-white mt-1">
                     {ui.superVault.hiddenValue}
                   </p>
                 </div>
@@ -585,4 +663,3 @@ export default function App() {
     </div>
   );
 }
-

@@ -32,6 +32,9 @@ export interface UiStrings {
     openMenu: string;
     workspace: string;
     noData: string;
+    lightMode: string;
+    darkMode: string;
+    themeToggle: string;
   };
   noProfileFoundTitle: string;
   noProfileFoundDesc: string;
@@ -258,11 +261,11 @@ const SI: UiStrings = {
   nav: {
     my_profile: 'මගේ පුද්ගලික ලිපිගොනුව',
     registry: 'නිලධාරී ලේඛනය',
-    hr_alerts: 'ස්මාර්ට් HR ඇඟවීම්',
-    tsv_sync: 'Sheets Copy-Paste',
+    hr_alerts: 'මානව සම්පත් ඇඟවීම්',
+    tsv_sync: 'Sheets දත්ත හුවමාරුව',
     role_admin: 'භූමිකා සහ ස්ථාන මාරු',
-    deploy_ideas: 'GAS සහ Cloud සැකසුම',
-    super_vault: 'Super Admin පාලනය',
+    deploy_ideas: 'පද්ධති සහ Cloud සැකසුම',
+    super_vault: 'සුපිරි පරිපාලක පාලනය',
   },
   common: {
     password: 'මුරපදය',
@@ -283,6 +286,9 @@ const SI: UiStrings = {
     openMenu: 'මෙනුව විවෘත කරන්න',
     workspace: 'වැඩබිම',
     noData: 'දත්ත නොමැත',
+    lightMode: 'ආලෝක ප්‍රකාරය',
+    darkMode: 'අඳුරු ප්‍රකාරය',
+    themeToggle: 'තේමාව මාරු කරන්න',
   },
   noProfileFoundTitle: 'පුද්ගලික ලිපිගොනු වාර්තාවක් හමු නොවීය',
   noProfileFoundDesc:
@@ -561,6 +567,9 @@ const TA: UiStrings = {
     openMenu: 'பட்டியலைத் திற',
     workspace: 'பணியிடம்',
     noData: 'தரவு இல்லை',
+    lightMode: 'ஒளி பயன்முறை',
+    darkMode: 'இருள் பயன்முறை',
+    themeToggle: 'தீம் மாற்று',
   },
   noProfileFoundTitle: 'தனிப்பட்ட கோப்பு கிடைக்கவில்லை',
   noProfileFoundDesc:
@@ -836,6 +845,9 @@ const EN: UiStrings = {
     openMenu: 'Open navigation',
     workspace: 'Workspace',
     noData: 'No data',
+    lightMode: 'Light Mode',
+    darkMode: 'Dark Mode',
+    themeToggle: 'Switch Theme',
   },
   noProfileFoundTitle: 'Personal File Record Not Found',
   noProfileFoundDesc:

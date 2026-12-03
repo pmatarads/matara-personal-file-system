@@ -93,7 +93,8 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
   const filteredUsers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return users.filter((u) => {
-      if (roleFilter !== 'ALL' && !u.roles.includes(roleFilter)) return false;
+      const userRoles = Array.isArray(u.roles) ? u.roles : ['OFFICER'];
+      if (roleFilter !== 'ALL' && !userRoles.includes(roleFilter)) return false;
       if (!q) return true;
       return (
         String(u.fullName || '').toLowerCase().includes(q) ||
@@ -107,9 +108,12 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
   }, [users, searchQuery, roleFilter]);
 
   const startEditUser = (u: UserAccount) => {
+    const safeRoles: RoleType[] =
+      Array.isArray(u.roles) && u.roles.length > 0 ? [...u.roles] : ['OFFICER'];
+    const safeDesigs = Array.isArray(u.assignedDesignations) ? [...u.assignedDesignations] : [];
     setEditingUser(u);
-    setEditRoles(u.roles.length ? [...u.roles] : ['OFFICER']);
-    setEditDesignations([...(u.assignedDesignations || [])]);
+    setEditRoles(safeRoles);
+    setEditDesignations(safeDesigs);
     setCustomDesig('');
     setMessage('');
     setError('');
@@ -144,7 +148,7 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
         setError(res.message || 'භූමිකා යාවත්කාලීන කිරීමට නොහැකි විය.');
       } else {
         setMessage(
-          `${editingUser.fullName || editingUser.fullNameEnglish} (${editingUser.nicNo}) සඳහා භූමිකා සාර්ථකව යාවත්කාලීන කරන ලදී.`
+          `${editingUser.fullName || editingUser.fullNameEnglish || editingUser.nicNo} (${editingUser.nicNo}) සඳහා භූමිකා සාර්ථකව යාවත්කාලීන කරන ලදී.`
         );
         setEditingUser(null);
         await loadData();
@@ -210,7 +214,10 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
   const transferableCandidates = useMemo(() => {
     const q = transferSearch.trim().toLowerCase();
     return users
-      .filter((u) => u.nicNo !== session.user.nicNo && !u.roles.includes('SUPER_ADMIN'))
+      .filter((u) => {
+        const userRoles = Array.isArray(u.roles) ? u.roles : [];
+        return u.nicNo !== session.user.nicNo && !userRoles.includes('SUPER_ADMIN');
+      })
       .filter((u) => {
         if (!q) return true;
         return (
@@ -229,35 +236,35 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold text-slate-900">{t.title}</h2>
-        <p className="text-xs text-slate-500 mt-0.5">{t.subtitle}</p>
+        <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{t.title}</h2>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t.subtitle}</p>
       </div>
 
       {message && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-900">
+        <div className="p-3 bg-emerald-50/85 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-700/40 rounded-xl text-xs text-emerald-900 dark:text-emerald-200">
           {message}
         </div>
       )}
       {error && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-800">
+        <div className="p-3 bg-red-50/85 dark:bg-red-950/50 border border-red-200/80 dark:border-red-700/40 rounded-xl text-xs text-red-800 dark:text-red-200">
           {error}
         </div>
       )}
 
       {/* Multi-Role Users Table */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
-            <UserCog className="w-4 h-4 text-teal-900 shrink-0" />
+      <div className="glass-panel rounded-2xl overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-slate-200/80 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-100">
+            <UserCog className="w-4 h-4 text-teal-800 dark:text-teal-300 shrink-0" />
             <span>{t.matrixTitle(filteredUsers.length, users.length)}</span>
           </div>
           {isSuperAdmin && (
-            <span className="text-xs font-medium text-teal-900">{t.superAdminActive}</span>
+            <span className="text-xs font-medium text-teal-800 dark:text-teal-300">{t.superAdminActive}</span>
           )}
         </div>
 
         {/* Search & Filter Toolbar */}
-        <div className="p-3.5 bg-slate-50/70 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-3">
+        <div className="p-3.5 bg-white/40 dark:bg-slate-950/30 border-b border-slate-200/80 dark:border-white/10 grid grid-cols-1 sm:grid-cols-12 gap-3">
           <div className="sm:col-span-8 relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -265,14 +272,14 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t.searchPlaceholder}
-              className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-800"
+              className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm glass-input rounded-xl"
             />
           </div>
           <div className="sm:col-span-4">
             <select
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value as 'ALL' | RoleType)}
-              className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-800"
+              className="w-full px-3 py-2 text-xs sm:text-sm glass-input rounded-xl"
             >
               <option value="ALL">{t.allRolesFilter}</option>
               <option value="SYSTEM_ADMIN">{formatRoleLabel('SYSTEM_ADMIN')[lang]}</option>
@@ -284,10 +291,10 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
         </div>
 
         {loading ? (
-          <div className="p-6 text-xs text-slate-500">{t.loadingUsers}</div>
+          <div className="p-6 text-xs text-slate-500 dark:text-slate-400">{t.loadingUsers}</div>
         ) : filteredUsers.length === 0 ? (
           <div className="p-8 text-center space-y-2">
-            <p className="text-xs text-slate-600">{t.noUsersMatch}</p>
+            <p className="text-xs text-slate-600 dark:text-slate-300">{t.noUsersMatch}</p>
             {(searchQuery || roleFilter !== 'ALL') && (
               <button
                 type="button"
@@ -295,7 +302,7 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
                   setSearchQuery('');
                   setRoleFilter('ALL');
                 }}
-                className="px-3 py-1.5 text-xs font-medium text-teal-900 bg-teal-50 hover:bg-teal-100 rounded-lg"
+                className="px-3 py-1.5 text-xs font-medium text-teal-900 dark:text-teal-200 bg-teal-50/80 dark:bg-teal-900/40 hover:bg-teal-100 rounded-lg"
               >
                 {ui.common.clearFilters}
               </button>
@@ -304,7 +311,7 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
         ) : (
           <div className="overflow-x-auto max-h-[540px]">
             <table className="w-full text-left border-collapse text-xs">
-              <thead className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 text-slate-600">
+              <thead className="sticky top-0 z-10 bg-slate-50/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300">
                 <tr>
                   <th className="py-3 px-4 font-semibold">{t.colOfficerNic}</th>
                   <th className="py-3 px-4 font-semibold">{t.colDesignation}</th>
@@ -313,57 +320,61 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
                   <th className="py-3 px-4 font-semibold text-right">{t.colActions}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredUsers.map((u) => (
-                  <tr key={u.nicNo} className="hover:bg-slate-50">
-                    <td className="py-3 px-4">
-                      <div className="font-semibold text-slate-900">
-                        {lang === 'en' ? u.fullNameEnglish || u.fullName : u.fullName || u.fullNameEnglish}
-                      </div>
-                      <div className="font-mono tabular-nums text-slate-500">{u.nicNo}</div>
-                    </td>
-                    <td className="py-3 px-4 text-slate-700">{u.designation}</td>
-                    <td className="py-3 px-4">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-800">
-                        {u.roles.map((r, idx) => (
-                          <React.Fragment key={r}>
-                            {idx > 0 && <span className="text-slate-300" aria-hidden="true">/</span>}
-                            <span className={r === 'SYSTEM_ADMIN' ? 'font-semibold text-teal-900' : ''}>
-                              {formatRoleLabel(r)[lang]}
-                            </span>
-                          </React.Fragment>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 text-slate-600">
-                      {u.roles.includes('SUBJECT_OFFICER')
-                        ? u.assignedDesignations.length
-                          ? u.assignedDesignations.join(', ')
-                          : t.noDesigAssigned
-                        : '—'}
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      <div className="inline-flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => startEditUser(u)}
-                          className="px-2.5 py-1 text-xs font-medium text-teal-900 bg-teal-50 hover:bg-teal-100 rounded-md whitespace-nowrap shrink-0"
-                        >
-                          {t.editRolesBtn}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleResetUserPassword(u.nicNo)}
-                          title={t.resetPassTooltip}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-slate-900 border border-slate-200 rounded-md whitespace-nowrap shrink-0"
-                        >
-                          <RotateCcw className="w-3 h-3" />
-                          {t.resetPassBtn}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+              <tbody className="divide-y divide-slate-200/60 dark:divide-white/10">
+                {filteredUsers.map((u) => {
+                  const userRoles = Array.isArray(u.roles) && u.roles.length > 0 ? u.roles : (['OFFICER'] as RoleType[]);
+                  const assignedDesigs = Array.isArray(u.assignedDesignations) ? u.assignedDesignations : [];
+                  return (
+                    <tr key={u.nicNo} className="hover:bg-white/60 dark:hover:bg-white/5 transition-colors">
+                      <td className="py-3 px-4">
+                        <div className="font-semibold text-slate-900 dark:text-slate-100">
+                          {(lang === 'en' ? u.fullNameEnglish || u.fullName : u.fullName || u.fullNameEnglish) || u.nicNo}
+                        </div>
+                        <div className="font-mono tabular-nums text-slate-500 dark:text-slate-400">{u.nicNo}</div>
+                      </td>
+                      <td className="py-3 px-4 text-slate-700 dark:text-slate-300">{u.designation || '—'}</td>
+                      <td className="py-3 px-4">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-800 dark:text-slate-200">
+                          {userRoles.map((r, idx) => (
+                            <React.Fragment key={r}>
+                              {idx > 0 && <span className="text-slate-400 dark:text-slate-600" aria-hidden="true">/</span>}
+                              <span className={r === 'SYSTEM_ADMIN' ? 'font-semibold text-teal-800 dark:text-teal-300' : ''}>
+                                {formatRoleLabel(r)[lang]}
+                              </span>
+                            </React.Fragment>
+                          ))}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 text-slate-600 dark:text-slate-300">
+                        {userRoles.includes('SUBJECT_OFFICER')
+                          ? assignedDesigs.length
+                            ? assignedDesigs.join(', ')
+                            : t.noDesigAssigned
+                          : '—'}
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => startEditUser(u)}
+                            className="px-2.5 py-1.5 text-xs font-medium text-teal-900 dark:text-teal-200 bg-teal-50/90 dark:bg-teal-900/40 border border-teal-200/70 dark:border-teal-500/30 hover:bg-teal-100 dark:hover:bg-teal-900/60 rounded-lg whitespace-nowrap shrink-0 transition-colors"
+                          >
+                            {t.editRolesBtn}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleResetUserPassword(u.nicNo)}
+                            title={t.resetPassTooltip}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 glass-subtle hover:bg-white dark:hover:bg-white/10 rounded-lg whitespace-nowrap shrink-0 transition-colors"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            {t.resetPassBtn}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -373,16 +384,16 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
       {/* Role Editor Modal */}
       {editingUser && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => !savingRoles && setEditingUser(null)}
         >
           <div
-            className="w-full max-w-3xl max-h-[90vh] bg-white border border-slate-200 rounded-xl shadow-2xl flex flex-col overflow-hidden"
+            className="w-full max-w-3xl max-h-[90vh] glass-modal rounded-2xl flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
+            <div className="px-6 py-4 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-4 shrink-0">
               <div>
-                <h3 className="text-sm sm:text-base font-semibold text-slate-900">
+                <h3 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white">
                   {t.modalTitle(
                     (lang === 'en'
                       ? editingUser.fullNameEnglish || editingUser.fullName
@@ -390,14 +401,14 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
                     editingUser.nicNo
                   )}
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">{t.modalSubtitle}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t.modalSubtitle}</p>
               </div>
               <button
                 type="button"
                 disabled={savingRoles}
                 onClick={() => setEditingUser(null)}
                 aria-label={ui.common.close}
-                className="p-1.5 text-slate-400 hover:text-slate-800 rounded-lg"
+                className="p-1.5 text-slate-400 hover:text-slate-800 dark:hover:text-white rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -411,8 +422,10 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
                   return (
                     <label
                       key={roleKey}
-                      className={`p-3.5 border rounded-lg cursor-pointer transition-colors ${
-                        checked ? 'border-teal-800 bg-teal-50/40' : 'border-slate-200 bg-white hover:bg-slate-50'
+                      className={`p-3.5 border rounded-xl cursor-pointer transition-colors ${
+                        checked
+                          ? 'border-teal-700 dark:border-teal-400 bg-teal-50/70 dark:bg-teal-950/50'
+                          : 'border-slate-200/80 dark:border-white/10 bg-white/50 dark:bg-white/5 hover:bg-white/80 dark:hover:bg-white/10'
                       }`}
                     >
                       <div className="flex items-center gap-2">
@@ -421,19 +434,19 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
                           checked={checked}
                           disabled={roleKey === 'OFFICER'}
                           onChange={() => toggleRole(roleKey)}
-                          className="rounded border-slate-300 text-teal-900 focus:ring-teal-800"
+                          className="rounded border-slate-300 dark:border-slate-600 text-teal-800 dark:text-teal-400 focus:ring-teal-700"
                         />
-                        <span className="text-xs font-semibold text-slate-900">{card.title}</span>
+                        <span className="text-xs font-semibold text-slate-900 dark:text-white">{card.title}</span>
                       </div>
-                      <p className="mt-1 text-xs text-slate-500 pl-6">{card.desc}</p>
+                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 pl-6">{card.desc}</p>
                     </label>
                   );
                 })}
               </div>
 
               {editRoles.includes('SUBJECT_OFFICER') && (
-                <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-3">
-                  <p className="text-xs font-semibold text-slate-800">{t.assignDesigsLabel}</p>
+                <div className="p-4 glass-subtle rounded-xl space-y-3">
+                  <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">{t.assignDesigsLabel}</p>
                   <div className="flex flex-wrap gap-2 max-h-48 overflow-y-auto">
                     {allDesignations.map((d) => {
                       const selected = editDesignations.includes(d);
@@ -444,8 +457,8 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
                           onClick={() => toggleDesignation(d)}
                           className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
                             selected
-                              ? 'bg-teal-900 text-white border-teal-900'
-                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                              ? 'bg-teal-800 dark:bg-teal-600 text-white border-teal-800 dark:border-teal-500'
+                              : 'bg-white/80 dark:bg-white/5 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-white/15 hover:bg-white dark:hover:bg-white/10'
                           }`}
                         >
                           {d}
@@ -457,8 +470,8 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
                       onClick={() => toggleDesignation('*')}
                       className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
                         editDesignations.includes('*')
-                          ? 'bg-teal-900 text-white border-teal-900'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                          ? 'bg-teal-800 dark:bg-teal-600 text-white border-teal-800 dark:border-teal-500'
+                          : 'bg-white/80 dark:bg-white/5 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-white/15 hover:bg-white dark:hover:bg-white/10'
                       }`}
                     >
                       {t.allDesigsOption}
@@ -470,7 +483,7 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
                       value={customDesig}
                       onChange={(e) => setCustomDesig(e.target.value)}
                       placeholder={t.customDesigPlaceholder}
-                      className="flex-1 px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
+                      className="flex-1 px-3 py-1.5 text-xs glass-input rounded-lg"
                     />
                     <button
                       type="button"
@@ -480,7 +493,7 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
                           setCustomDesig('');
                         }
                       }}
-                      className="px-3 py-1.5 text-xs font-medium text-slate-800 bg-white border border-slate-200 rounded-lg hover:bg-slate-100"
+                      className="px-3 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-200 glass-subtle rounded-lg hover:bg-white dark:hover:bg-white/15"
                     >
                       {ui.common.add}
                     </button>
@@ -489,12 +502,12 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
               )}
             </div>
 
-            <div className="px-6 py-4 border-t border-slate-200 flex items-center justify-end gap-3 shrink-0 bg-slate-50">
+            <div className="px-6 py-4 border-t border-slate-200/80 dark:border-white/10 flex items-center justify-end gap-3 shrink-0 bg-white/40 dark:bg-slate-950/40">
               <button
                 type="button"
                 disabled={savingRoles}
                 onClick={() => setEditingUser(null)}
-                className="px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-900"
+                className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
               >
                 {ui.common.cancel}
               </button>
@@ -502,7 +515,7 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
                 type="button"
                 disabled={savingRoles}
                 onClick={handleSaveRoles}
-                className="px-4 py-2 text-xs font-semibold text-white bg-teal-900 rounded-lg hover:bg-teal-800 disabled:opacity-50"
+                className="px-4 py-2 text-xs font-semibold text-white bg-teal-800 dark:bg-teal-600 rounded-xl hover:bg-teal-900 dark:hover:bg-teal-500 disabled:opacity-50"
               >
                 {savingRoles ? t.savingRoleBtn : t.saveRoleBtn}
               </button>
@@ -514,18 +527,18 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
       {/* System Admin Transfer & Common Password */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Transfer System Admin */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <ArrowRightLeft className="w-4 h-4 text-teal-900" />
+        <div className="glass-panel rounded-2xl p-5 space-y-4">
+          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+            <ArrowRightLeft className="w-4 h-4 text-teal-800 dark:text-teal-300" />
             <span>{t.transferTitle}</span>
           </div>
-          <p className="text-xs text-slate-600 leading-relaxed">{t.transferDesc}</p>
+          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{t.transferDesc}</p>
           <input
             type="text"
             value={transferSearch}
             onChange={(e) => setTransferSearch(e.target.value)}
             placeholder={t.transferSearchPlaceholder}
-            className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+            className="w-full px-3 py-1.5 text-xs glass-input rounded-xl"
           />
           <select
             value={transferTargetNic}
@@ -533,12 +546,12 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
               setTransferTargetNic(e.target.value);
               setConfirmTransfer(false);
             }}
-            className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg"
+            className="w-full px-3 py-2 text-xs sm:text-sm glass-input rounded-xl"
           >
             <option value="">{t.selectSuccessor}</option>
             {transferableCandidates.map((u) => (
               <option key={u.nicNo} value={u.nicNo}>
-                {(lang === 'en' ? u.fullNameEnglish || u.fullName : u.fullName || u.fullNameEnglish)} — {u.designation} ({u.nicNo})
+                {(lang === 'en' ? u.fullNameEnglish || u.fullName : u.fullName || u.fullNameEnglish) || u.nicNo} — {u.designation} ({u.nicNo})
               </option>
             ))}
           </select>
@@ -548,27 +561,27 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
               type="button"
               disabled={!transferTargetNic}
               onClick={() => setConfirmTransfer(true)}
-              className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 disabled:bg-slate-300 rounded-lg hover:bg-slate-800"
+              className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-slate-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 rounded-xl hover:bg-slate-800 dark:hover:bg-slate-600 transition-colors"
             >
               {t.initiateTransferBtn}
             </button>
           ) : (
-            <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg space-y-2.5">
-              <p className="text-xs font-medium text-amber-900">
+            <div className="p-3 bg-amber-50/90 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-700/40 rounded-xl space-y-2.5">
+              <p className="text-xs font-medium text-amber-900 dark:text-amber-200">
                 {t.confirmHandoverTitle(transferTargetNic, !isSuperAdmin)}
               </p>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleTransferSystemAdmin}
-                  className="px-3 py-1.5 text-xs font-semibold text-white bg-red-700 rounded-md hover:bg-red-800"
+                  className="px-3 py-1.5 text-xs font-semibold text-white bg-red-700 rounded-lg hover:bg-red-800"
                 >
                   {t.confirmHandoverBtn}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmTransfer(false)}
-                  className="px-3 py-1.5 text-xs font-medium text-slate-700"
+                  className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300"
                 >
                   {ui.common.cancel}
                 </button>
@@ -578,23 +591,23 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
         </div>
 
         {/* Update Office Common Password */}
-        <form onSubmit={handleUpdateCommonPassword} className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <KeyRound className="w-4 h-4 text-teal-900" />
+        <form onSubmit={handleUpdateCommonPassword} className="glass-panel rounded-2xl p-5 space-y-4">
+          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+            <KeyRound className="w-4 h-4 text-teal-800 dark:text-teal-300" />
             <span>{t.commonPassTitle}</span>
           </div>
-          <p className="text-xs text-slate-600 leading-relaxed">{t.commonPassDesc}</p>
+          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{t.commonPassDesc}</p>
           <input
             type="password"
             required
             value={newCommonPass}
             onChange={(e) => setNewCommonPass(e.target.value)}
             placeholder={t.commonPassPlaceholder}
-            className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg"
+            className="w-full px-3 py-2 text-xs sm:text-sm glass-input rounded-xl"
           />
           <button
             type="submit"
-            className="px-4 py-2 text-xs font-semibold text-white bg-teal-900 rounded-lg hover:bg-teal-800"
+            className="px-4 py-2 text-xs font-semibold text-white bg-teal-800 dark:bg-teal-600 rounded-xl hover:bg-teal-900 dark:hover:bg-teal-500 transition-colors"
           >
             {t.updateCommonPassBtn}
           </button>
@@ -602,33 +615,33 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
       </div>
 
       {/* Audit Trail */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-slate-200 flex items-center gap-2 text-xs font-semibold text-slate-800">
-          <Shield className="w-4 h-4 text-teal-900" />
+      <div className="glass-panel rounded-2xl overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-slate-200/80 dark:border-white/10 flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-100">
+          <Shield className="w-4 h-4 text-teal-800 dark:text-teal-300" />
           <span>{t.auditTitle(logs.length)}</span>
         </div>
         {logs.length === 0 ? (
-          <div className="p-6 text-xs text-slate-500">{t.noAuditLogs}</div>
+          <div className="p-6 text-xs text-slate-500 dark:text-slate-400">{t.noAuditLogs}</div>
         ) : (
           <div className="overflow-x-auto max-h-72">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                <tr className="bg-slate-50/80 dark:bg-slate-900/80 border-b border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300">
                   <th className="py-2.5 px-4 font-medium">{t.auditCols[0]}</th>
                   <th className="py-2.5 px-4 font-medium">{t.auditCols[1]}</th>
                   <th className="py-2.5 px-4 font-medium">{t.auditCols[2]}</th>
                   <th className="py-2.5 px-4 font-medium">{t.auditCols[3]}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-200/60 dark:divide-white/10">
                 {logs.map((l) => (
-                  <tr key={l.id}>
-                    <td className="py-2 px-4 font-mono tabular-nums text-slate-500">
+                  <tr key={l.id} className="hover:bg-white/50 dark:hover:bg-white/5">
+                    <td className="py-2 px-4 font-mono tabular-nums text-slate-500 dark:text-slate-400">
                       {l.timestamp.slice(0, 19).replace('T', ' ')}
                     </td>
-                    <td className="py-2 px-4 font-mono text-slate-800">{l.actorNic}</td>
-                    <td className="py-2 px-4 font-semibold text-slate-900">{l.action}</td>
-                    <td className="py-2 px-4 text-slate-600">{l.details}</td>
+                    <td className="py-2 px-4 font-mono text-slate-800 dark:text-slate-200">{l.actorNic}</td>
+                    <td className="py-2 px-4 font-semibold text-slate-900 dark:text-white">{l.action}</td>
+                    <td className="py-2 px-4 text-slate-600 dark:text-slate-300">{l.details}</td>
                   </tr>
                 ))}
               </tbody>

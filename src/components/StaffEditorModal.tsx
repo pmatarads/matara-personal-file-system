@@ -111,7 +111,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
 
   const renderInput = (label: string, key: StaffColumnKey, type = 'text', placeholder = '') => (
     <div>
-      <label className="block text-xs font-medium text-slate-700 mb-1">
+      <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
         {getFieldLabel(key, lang, label)}
       </label>
       <input
@@ -119,33 +119,33 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
         value={form[key] || ''}
         onChange={(e) => setField(key, e.target.value)}
         placeholder={placeholder}
-        className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-800"
+        className="w-full px-3 py-2 text-xs sm:text-sm glass-input rounded-xl"
       />
     </div>
   );
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
-      <div className="w-full max-w-4xl max-h-[92vh] bg-white border border-slate-200 rounded-xl shadow-2xl flex flex-col overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+    <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+      <div className="w-full max-w-4xl max-h-[92vh] glass-modal rounded-2xl flex flex-col overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between shrink-0">
           <div>
-            <h3 className="text-base font-semibold text-slate-900">
+            <h3 className="text-base font-semibold text-slate-900 dark:text-white">
               {isNew ? t.addTitle : t.editTitle(form.FULL_NAME || form.FULL_NAME_ENGLISH || form.NIC_NO)}
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">{t.subtitle}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t.subtitle}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label={ui.common.close}
-            className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg"
+            className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Section Tabs */}
-        <div className="px-6 pt-3 border-b border-slate-200 flex items-center gap-1 overflow-x-auto shrink-0">
+        <div className="px-6 pt-3 border-b border-slate-200/80 dark:border-white/10 flex items-center gap-1 overflow-x-auto shrink-0">
           {(
             [
               { id: 'basic', label: t.tabs.basic },
@@ -161,8 +161,8 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
               onClick={() => setActiveTab(tabItem.id)}
               className={`px-3.5 py-2 text-xs font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                 activeTab === tabItem.id
-                  ? 'border-teal-900 text-teal-900'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
+                  ? 'border-teal-800 dark:border-teal-400 text-teal-800 dark:text-teal-300'
+                  : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
               {tabItem.label}
@@ -172,10 +172,10 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
 
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-5">
           {error && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-800 space-y-1">
+            <div className="p-3 bg-red-50/85 dark:bg-red-950/50 border border-red-200/80 dark:border-red-700/40 rounded-xl text-xs text-red-800 dark:text-red-200 space-y-1">
               <p className="font-medium">{error}</p>
               {/data validation/i.test(error) && (
-                <p className="text-[11px] text-red-700">
+                <p className="text-[11px] text-red-700 dark:text-red-300">
                   හේතුව: ඔබේ Google Sheet හි අදාළ cell එකට දමා ඇති Dropdown / Data Validation නීතිය (&quot;Reject input&quot;) මෙම අගයට ඉඩ නොදෙයි. Apps Script නව <span className="font-mono">Code.gs (v2.3)</span> deploy කරන්න, නැතහොත් Google Sheet හි Data → Data validation → &quot;Show a warning&quot; තෝරන්න.
                 </p>
               )}
@@ -186,7 +186,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {renderInput('STAFF_ID', 'STAFF_ID', 'text', 'MDS-045')}
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   {getFieldLabel('DESIGNATION', lang, 'DESIGNATION (තනතුර) *')}
                 </label>
                 {canPickAnyDesig ? (
@@ -197,7 +197,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                       onChange={(e) => setField('DESIGNATION', e.target.value)}
                       required
                       placeholder="Development Officer"
-                      className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-800"
+                      className="w-full px-3 py-2 text-xs sm:text-sm glass-input rounded-xl"
                     />
                     <datalist id="designation-options">
                       {availableDesignations.map((d) => (
@@ -210,7 +210,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                     value={form.DESIGNATION}
                     onChange={(e) => setField('DESIGNATION', e.target.value)}
                     required
-                    className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-800"
+                    className="w-full px-3 py-2 text-xs sm:text-sm glass-input rounded-xl"
                   >
                     <option value="">{t.selectAssignedDesig}</option>
                     {allowedSubjectDesigs.map((d) => (
@@ -278,7 +278,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
               {/* Previous Posts */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-semibold text-slate-800">
+                  <h4 className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                     {t.secPosts}
                   </h4>
                   <button
@@ -289,13 +289,13 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                         { id: `p-${Date.now()}`, post: '', department: '', grade: '', fromDate: '', toDate: '', remarks: '' },
                       ])
                     }
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-teal-900 bg-teal-50 rounded-md hover:bg-teal-100"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-teal-900 dark:text-teal-200 bg-teal-50/90 dark:bg-teal-900/40 rounded-lg hover:bg-teal-100"
                   >
                     <Plus className="w-3.5 h-3.5" /> {t.addPost}
                   </button>
                 </div>
                 {posts.map((item, idx) => (
-                  <div key={item.id} className="grid grid-cols-2 sm:grid-cols-6 gap-2 p-3 bg-slate-50 border border-slate-200 rounded-lg items-center">
+                  <div key={item.id} className="grid grid-cols-2 sm:grid-cols-6 gap-2 p-3 glass-subtle rounded-xl items-center">
                     <input
                       placeholder="Post"
                       value={item.post}
@@ -304,7 +304,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                         next[idx] = { ...item, post: e.target.value };
                         setPosts(next);
                       }}
-                      className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                      className="px-2.5 py-1.5 text-xs glass-input rounded-lg"
                     />
                     <input
                       placeholder="Department"
@@ -314,7 +314,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                         next[idx] = { ...item, department: e.target.value };
                         setPosts(next);
                       }}
-                      className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                      className="px-2.5 py-1.5 text-xs glass-input rounded-lg"
                     />
                     <input
                       placeholder="Grade"
@@ -324,7 +324,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                         next[idx] = { ...item, grade: e.target.value };
                         setPosts(next);
                       }}
-                      className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                      className="px-2.5 py-1.5 text-xs glass-input rounded-lg"
                     />
                     <input
                       type="date"
@@ -334,7 +334,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                         next[idx] = { ...item, fromDate: e.target.value };
                         setPosts(next);
                       }}
-                      className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                      className="px-2.5 py-1.5 text-xs glass-input rounded-lg"
                     />
                     <input
                       type="date"
@@ -344,7 +344,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                         next[idx] = { ...item, toDate: e.target.value };
                         setPosts(next);
                       }}
-                      className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                      className="px-2.5 py-1.5 text-xs glass-input rounded-lg"
                     />
                     <div className="flex items-center gap-1">
                       <input
@@ -355,12 +355,12 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                           next[idx] = { ...item, remarks: e.target.value };
                           setPosts(next);
                         }}
-                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                        className="w-full px-2.5 py-1.5 text-xs glass-input rounded-lg"
                       />
                       <button
                         type="button"
                         onClick={() => setPosts(posts.filter((_, i) => i !== idx))}
-                        className="p-1.5 text-red-600 hover:bg-red-50 rounded"
+                        className="p-1.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -372,7 +372,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
               {/* Educational Qualifications */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-semibold text-slate-800">
+                  <h4 className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                     {t.secEdu}
                   </h4>
                   <button
@@ -383,13 +383,13 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                         { id: `e-${Date.now()}`, qualification: '', institution: '', year: '', gradeOrResult: '', stream: '' },
                       ])
                     }
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-teal-900 bg-teal-50 rounded-md hover:bg-teal-100"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-teal-900 dark:text-teal-200 bg-teal-50/90 dark:bg-teal-900/40 rounded-lg hover:bg-teal-100"
                   >
                     <Plus className="w-3.5 h-3.5" /> {t.addQualification}
                   </button>
                 </div>
                 {eduList.map((item, idx) => (
-                  <div key={item.id} className="grid grid-cols-2 sm:grid-cols-5 gap-2 p-3 bg-slate-50 border border-slate-200 rounded-lg items-center">
+                  <div key={item.id} className="grid grid-cols-2 sm:grid-cols-5 gap-2 p-3 glass-subtle rounded-xl items-center">
                     <input
                       placeholder="Degree / Exam"
                       value={item.qualification}
@@ -398,7 +398,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                         next[idx] = { ...item, qualification: e.target.value };
                         setEduList(next);
                       }}
-                      className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                      className="px-2.5 py-1.5 text-xs glass-input rounded-lg"
                     />
                     <input
                       placeholder="University / School"
@@ -408,7 +408,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                         next[idx] = { ...item, institution: e.target.value };
                         setEduList(next);
                       }}
-                      className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                      className="px-2.5 py-1.5 text-xs glass-input rounded-lg"
                     />
                     <input
                       placeholder="Stream"
@@ -418,7 +418,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                         next[idx] = { ...item, stream: e.target.value };
                         setEduList(next);
                       }}
-                      className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                      className="px-2.5 py-1.5 text-xs glass-input rounded-lg"
                     />
                     <input
                       placeholder="Year"
@@ -428,7 +428,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                         next[idx] = { ...item, year: e.target.value };
                         setEduList(next);
                       }}
-                      className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                      className="px-2.5 py-1.5 text-xs glass-input rounded-lg"
                     />
                     <div className="flex items-center gap-1">
                       <input
@@ -439,12 +439,12 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                           next[idx] = { ...item, gradeOrResult: e.target.value };
                           setEduList(next);
                         }}
-                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                        className="w-full px-2.5 py-1.5 text-xs glass-input rounded-lg"
                       />
                       <button
                         type="button"
                         onClick={() => setEduList(eduList.filter((_, i) => i !== idx))}
-                        className="p-1.5 text-red-600 hover:bg-red-50 rounded"
+                        className="p-1.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -456,7 +456,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
               {/* Previous Workplaces */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-semibold text-slate-800">
+                  <h4 className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                     {t.secWorkplaces}
                   </h4>
                   <button
@@ -467,13 +467,13 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                         { id: `w-${Date.now()}`, workplace: '', designation: '', fromDate: '', toDate: '', duration: '' },
                       ])
                     }
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-teal-900 bg-teal-50 rounded-md hover:bg-teal-100"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-teal-900 dark:text-teal-200 bg-teal-50/90 dark:bg-teal-900/40 rounded-lg hover:bg-teal-100"
                   >
                     <Plus className="w-3.5 h-3.5" /> {t.addWorkplace}
                   </button>
                 </div>
                 {workplaces.map((item, idx) => (
-                  <div key={item.id} className="grid grid-cols-2 sm:grid-cols-5 gap-2 p-3 bg-slate-50 border border-slate-200 rounded-lg items-center">
+                  <div key={item.id} className="grid grid-cols-2 sm:grid-cols-5 gap-2 p-3 glass-subtle rounded-xl items-center">
                     <input
                       placeholder="Workplace"
                       value={item.workplace}
@@ -482,7 +482,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                         next[idx] = { ...item, workplace: e.target.value };
                         setWorkplaces(next);
                       }}
-                      className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                      className="px-2.5 py-1.5 text-xs glass-input rounded-lg"
                     />
                     <input
                       placeholder="Designation"
@@ -492,7 +492,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                         next[idx] = { ...item, designation: e.target.value };
                         setWorkplaces(next);
                       }}
-                      className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                      className="px-2.5 py-1.5 text-xs glass-input rounded-lg"
                     />
                     <input
                       type="date"
@@ -502,7 +502,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                         next[idx] = { ...item, fromDate: e.target.value };
                         setWorkplaces(next);
                       }}
-                      className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                      className="px-2.5 py-1.5 text-xs glass-input rounded-lg"
                     />
                     <input
                       type="date"
@@ -512,7 +512,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                         next[idx] = { ...item, toDate: e.target.value };
                         setWorkplaces(next);
                       }}
-                      className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                      className="px-2.5 py-1.5 text-xs glass-input rounded-lg"
                     />
                     <div className="flex items-center gap-1">
                       <input
@@ -523,12 +523,12 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                           next[idx] = { ...item, duration: e.target.value };
                           setWorkplaces(next);
                         }}
-                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                        className="w-full px-2.5 py-1.5 text-xs glass-input rounded-lg"
                       />
                       <button
                         type="button"
                         onClick={() => setWorkplaces(workplaces.filter((_, i) => i !== idx))}
-                        className="p-1.5 text-red-600 hover:bg-red-50 rounded"
+                        className="p-1.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -542,7 +542,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
           {activeTab === 'family' && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-semibold text-slate-800">
+                <h4 className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                   {t.secFamily}
                 </h4>
                 <button
@@ -553,16 +553,16 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                       { id: `f-${Date.now()}`, name: '', relationship: '', nicOrDob: '', occupation: '', contactNo: '', dependent: 'No' },
                     ])
                   }
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-teal-900 bg-teal-50 rounded-md hover:bg-teal-100"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-teal-900 dark:text-teal-200 bg-teal-50/90 dark:bg-teal-900/40 rounded-lg hover:bg-teal-100"
                 >
                   <Plus className="w-3.5 h-3.5" /> {t.addFamilyMember}
                 </button>
               </div>
               {family.length === 0 && (
-                <p className="text-xs text-slate-500">{t.familyHint}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{t.familyHint}</p>
               )}
               {family.map((item, idx) => (
-                <div key={item.id} className="grid grid-cols-2 sm:grid-cols-6 gap-2 p-3 bg-slate-50 border border-slate-200 rounded-lg items-center">
+                <div key={item.id} className="grid grid-cols-2 sm:grid-cols-6 gap-2 p-3 glass-subtle rounded-xl items-center">
                   <input
                     placeholder="Full Name"
                     value={item.name}
@@ -571,7 +571,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                       next[idx] = { ...item, name: e.target.value };
                       setFamily(next);
                     }}
-                    className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                    className="px-2.5 py-1.5 text-xs glass-input rounded-lg"
                   />
                   <input
                     placeholder="Relationship"
@@ -581,7 +581,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                       next[idx] = { ...item, relationship: e.target.value };
                       setFamily(next);
                     }}
-                    className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                    className="px-2.5 py-1.5 text-xs glass-input rounded-lg"
                   />
                   <input
                     placeholder="NIC / DOB"
@@ -591,7 +591,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                       next[idx] = { ...item, nicOrDob: e.target.value };
                       setFamily(next);
                     }}
-                    className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                    className="px-2.5 py-1.5 text-xs glass-input rounded-lg"
                   />
                   <input
                     placeholder="Occupation"
@@ -601,7 +601,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                       next[idx] = { ...item, occupation: e.target.value };
                       setFamily(next);
                     }}
-                    className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                    className="px-2.5 py-1.5 text-xs glass-input rounded-lg"
                   />
                   <input
                     placeholder="Contact No"
@@ -611,7 +611,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                       next[idx] = { ...item, contactNo: e.target.value };
                       setFamily(next);
                     }}
-                    className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                    className="px-2.5 py-1.5 text-xs glass-input rounded-lg"
                   />
                   <div className="flex items-center gap-1">
                     <select
@@ -621,7 +621,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                         next[idx] = { ...item, dependent: e.target.value };
                         setFamily(next);
                       }}
-                      className="w-full px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                      className="w-full px-2 py-1.5 text-xs glass-input rounded-lg"
                     >
                       <option value="No">{t.notDependent}</option>
                       <option value="Yes">{t.dependent}</option>
@@ -629,7 +629,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setFamily(family.filter((_, i) => i !== idx))}
-                      className="p-1.5 text-red-600 hover:bg-red-50 rounded"
+                      className="p-1.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -639,18 +639,18 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
             </div>
           )}
 
-          <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
+          <div className="pt-4 border-t border-slate-200/80 dark:border-white/10 flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-medium text-slate-700 hover:text-slate-900"
+              className="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
             >
               {ui.common.cancel}
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold text-white bg-teal-900 rounded-lg hover:bg-teal-800 transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold text-white bg-teal-800 dark:bg-teal-600 rounded-xl hover:bg-teal-900 dark:hover:bg-teal-500 transition-colors"
             >
               <Save className="w-3.5 h-3.5" />
               {saving ? t.savingButton : t.saveButton}

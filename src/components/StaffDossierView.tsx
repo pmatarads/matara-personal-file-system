@@ -161,28 +161,28 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Action Toolbar (Hidden when printing) */}
-      <div className="no-print flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200">
+      <div className="no-print flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-white/10">
         <div className="flex items-center gap-3">
           {onBack && (
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 glass-subtle rounded-xl hover:bg-white dark:hover:bg-white/15 whitespace-nowrap shrink-0 transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               {t.backToRegistry}
             </button>
           )}
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+          <div className="flex items-center gap-1 p-1 glass-subtle rounded-xl">
             {(['si', 'ta', 'en'] as TrilingualLang[]).map((code) => (
               <button
                 key={code}
                 type="button"
                 onClick={() => onLangChange(code)}
-                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-3 py-1 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                   lang === code
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {code === 'si' ? 'සිංහල' : code === 'ta' ? 'தமிழ்' : 'English'}
@@ -195,7 +195,7 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
           {staff.PHONE_NO && (
             <a
               href={`tel:${staff.PHONE_NO}`}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 glass-subtle rounded-xl hover:bg-white dark:hover:bg-white/15 whitespace-nowrap shrink-0 transition-colors"
             >
               <Phone className="w-3.5 h-3.5" />
               {t.call}
@@ -206,7 +206,7 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
               href={waUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-emerald-800 bg-white border border-slate-200 rounded-lg hover:bg-emerald-50 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-emerald-800 dark:text-emerald-300 glass-subtle rounded-xl hover:bg-emerald-50/80 dark:hover:bg-emerald-950/50 whitespace-nowrap shrink-0 transition-colors"
             >
               <MessageCircle className="w-3.5 h-3.5" />
               {t.whatsapp}
@@ -215,16 +215,16 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
           <button
             type="button"
             onClick={handleCopyTsvRow}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 glass-subtle rounded-xl hover:bg-white dark:hover:bg-white/15 whitespace-nowrap shrink-0 transition-colors"
           >
-            {copiedRow ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
+            {copiedRow ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
             {copiedRow ? t.copiedRow : t.copySheetRow}
           </button>
           {canEdit && onEdit && (
             <button
               type="button"
               onClick={() => onEdit(staff)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-800 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-100 glass-subtle rounded-xl hover:bg-white dark:hover:bg-white/15 whitespace-nowrap shrink-0 transition-colors"
             >
               <Edit3 className="w-3.5 h-3.5" />
               {t.editFile}
@@ -233,7 +233,7 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-teal-900 rounded-lg hover:bg-teal-800 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-teal-800 dark:bg-teal-600 rounded-xl hover:bg-teal-900 dark:hover:bg-teal-500 whitespace-nowrap shrink-0 transition-colors"
           >
             <Printer className="w-3.5 h-3.5" />
             {t.printPersonalFile}
@@ -241,8 +241,8 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
         </div>
       </div>
 
-      {/* Official Print Letterhead (Visible primarily on print, subtle header on screen) */}
-      <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 print:border-0 print:p-0">
+      {/* Official Print Letterhead */}
+      <div className="glass-panel rounded-2xl p-6 sm:p-8 print:border-0 print:p-0">
         <div className="hidden print:block border-b-2 border-slate-900 pb-4 mb-6">
           <div className="flex items-start justify-between">
             <div>
@@ -261,27 +261,27 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
         </div>
 
         {/* Identity Header */}
-        <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 pb-6 border-b border-slate-200">
+        <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 pb-6 border-b border-slate-200/80 dark:border-white/10">
           <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-mono tabular-nums text-slate-500">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
               <span>{staff.STAFF_ID || 'NO-ID'}</span>
               <span aria-hidden="true">·</span>
               <span>File: {staff.PERSONAL_FILE_NO || '—'}</span>
               <span aria-hidden="true">·</span>
               <span>NIC: {staff.NIC_NO}</span>
             </div>
-            <h2 className="text-2xl font-semibold text-slate-900 [text-wrap:balance]">
+            <h2 className="text-2xl font-semibold text-slate-900 dark:text-white [text-wrap:balance]">
               {localizedName || staff.FULL_NAME_ENGLISH || staff.NIC_NO}
             </h2>
-            <div className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
-              <span className="font-medium text-teal-900">{staff.DESIGNATION}</span>
+            <div className="flex flex-wrap items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+              <span className="font-medium text-teal-800 dark:text-teal-300">{staff.DESIGNATION}</span>
               <span aria-hidden="true">·</span>
               <span>{localizedDivision || '—'}</span>
               <span aria-hidden="true">·</span>
               <span>{localizedStatus || '—'}</span>
             </div>
             {lang !== 'en' && staff.FULL_NAME_ENGLISH && (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 English: {staff.FULL_NAME_ENGLISH}
                 {staff.FULL_NAME_TAMIL ? ` · தமிழ்: ${staff.FULL_NAME_TAMIL}` : ''}
               </p>
@@ -291,70 +291,70 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 shrink-0">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 md:text-right">
               <div>
-                <p className="text-xs text-slate-500">{t.nextIncrement}</p>
-                <p className="text-sm font-mono font-semibold tabular-nums text-slate-900 mt-0.5">
+                <p className="text-xs text-slate-500 dark:text-slate-400">{t.nextIncrement}</p>
+                <p className="text-sm font-mono font-semibold tabular-nums text-slate-900 dark:text-white mt-0.5">
                   {nextIncDate}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">{t.retirementAge60}</p>
-                <p className="text-sm font-mono font-semibold tabular-nums text-slate-900 mt-0.5">
+                <p className="text-xs text-slate-500 dark:text-slate-400">{t.retirementAge60}</p>
+                <p className="text-sm font-mono font-semibold tabular-nums text-slate-900 dark:text-white mt-0.5">
                   {retirementDate}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">{t.wopNumber}</p>
-                <p className="text-sm font-mono font-semibold tabular-nums text-slate-900 mt-0.5">
+                <p className="text-xs text-slate-500 dark:text-slate-400">{t.wopNumber}</p>
+                <p className="text-sm font-mono font-semibold tabular-nums text-slate-900 dark:text-white mt-0.5">
                   {staff['වැන්දඹු හා අනත්දරු විශ්‍රාම වැටුප් අංකය'] || '—'}
                 </p>
               </div>
             </div>
             {qrDataUrl && (
-              <div className="flex flex-col items-center p-1.5 bg-white border border-slate-200 rounded-lg shrink-0">
+              <div className="flex flex-col items-center p-1.5 bg-white border border-slate-200 rounded-xl shrink-0">
                 <img
                   src={qrDataUrl}
                   alt={`QR Verification for ${staff.NIC_NO}`}
                   className="w-16 h-16"
                 />
-                <span className="text-[10px] font-mono text-slate-500 mt-0.5">{t.qrVerify}</span>
+                <span className="text-[10px] font-mono text-slate-600 mt-0.5">{t.qrVerify}</span>
               </div>
             )}
           </div>
         </div>
 
-        {/* Active HR Alerts for this Officer */}
+        {/* Active HR Alerts */}
         {alerts.length > 0 && (
-          <div className="no-print py-4 border-b border-slate-200 flex flex-wrap gap-x-6 gap-y-2 text-xs">
+          <div className="no-print py-4 border-b border-slate-200/80 dark:border-white/10 flex flex-wrap gap-x-6 gap-y-2 text-xs">
             {alerts.map((al) => (
               <div key={al.id} className="flex items-center gap-2">
                 <span
                   className={`font-semibold ${
                     al.severity === 'overdue'
-                      ? 'text-red-700'
+                      ? 'text-red-700 dark:text-red-400'
                       : al.severity === 'upcoming'
-                      ? 'text-amber-700'
-                      : 'text-slate-700'
+                      ? 'text-amber-700 dark:text-amber-400'
+                      : 'text-slate-700 dark:text-slate-300'
                   }`}
                 >
                   {al.title}:
                 </span>
-                <span className="text-slate-600">{al.detail}</span>
+                <span className="text-slate-600 dark:text-slate-300">{al.detail}</span>
               </div>
             ))}
           </div>
         )}
 
         {/* Core Details Grid */}
-        <div className="py-6 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-5 print-break-inside-avoid">
+        <div className="py-6 border-b border-slate-200/80 dark:border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-5 print-break-inside-avoid">
           <div>
-            <p className="text-xs text-slate-500">{t.appointmentNo}</p>
-            <p className="text-sm font-mono tabular-nums text-slate-900 mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-slate-400">{t.appointmentNo}</p>
+            <p className="text-sm font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-0.5">
               {staff.APPOINTMENT_NO || '—'}
             </p>
           </div>
           <div>
-            <p className="text-xs text-slate-500">{t.phoneWhatsapp}</p>
-            <p className="text-sm font-mono tabular-nums text-slate-900 mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-slate-400">{t.phoneWhatsapp}</p>
+            <p className="text-sm font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-0.5">
               {staff.PHONE_NO || '—'}
               {staff.WHATSAPP_NO && staff.WHATSAPP_NO !== staff.PHONE_NO
                 ? ` / WA: ${staff.WHATSAPP_NO}`
@@ -362,29 +362,29 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
             </p>
           </div>
           <div>
-            <p className="text-xs text-slate-500">{t.ebExams}</p>
-            <p className="text-sm text-slate-900 mt-0.5">{localizedExam || '—'}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{t.ebExams}</p>
+            <p className="text-sm text-slate-900 dark:text-slate-100 mt-0.5">{localizedExam || '—'}</p>
           </div>
           <div className="sm:col-span-2">
-            <p className="text-xs text-slate-500">{t.address}</p>
-            <p className="text-sm text-slate-900 mt-0.5">{localizedAddress || '—'}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{t.address}</p>
+            <p className="text-sm text-slate-900 dark:text-slate-100 mt-0.5">{localizedAddress || '—'}</p>
           </div>
           <div>
-            <p className="text-xs text-slate-500">{t.remarks}</p>
-            <p className="text-sm text-slate-900 mt-0.5">{localizedRemarks || '—'}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{t.remarks}</p>
+            <p className="text-sm text-slate-900 dark:text-slate-100 mt-0.5">{localizedRemarks || '—'}</p>
           </div>
         </div>
 
         {/* Service & Grade Timeline */}
-        <div className="py-6 border-b border-slate-200 print-break-inside-avoid">
-          <h3 className="text-sm font-semibold text-slate-900 mb-4">
+        <div className="py-6 border-b border-slate-200/80 dark:border-white/10 print-break-inside-avoid">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-4">
             {t.milestonesHeading}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {milestones.map((m) => (
-              <div key={m.label} className="py-2 border-b border-slate-100">
-                <p className="text-xs text-slate-500">{m.label}</p>
-                <p className="text-sm font-mono tabular-nums font-medium text-slate-900 mt-0.5">
+              <div key={m.label} className="py-2 border-b border-slate-200/60 dark:border-white/10">
+                <p className="text-xs text-slate-500 dark:text-slate-400">{m.label}</p>
+                <p className="text-sm font-mono tabular-nums font-medium text-slate-900 dark:text-slate-100 mt-0.5">
                   {m.date || '—'}
                 </p>
               </div>
@@ -396,16 +396,16 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
         <div className="pt-6 space-y-8">
           {/* 1. Previous Public Service Posts */}
           <section className="print-break-inside-avoid">
-            <h3 className="text-sm font-semibold text-slate-900 mb-3">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-3">
               {t.sec1Title} ({previousPosts.length})
             </h3>
             {previousPosts.length === 0 ? (
-              <p className="text-xs text-slate-500">{t.sec1Empty}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{t.sec1Empty}</p>
             ) : (
-              <div className="overflow-x-auto border border-slate-200 rounded-lg">
+              <div className="overflow-x-auto border border-slate-200/80 dark:border-white/10 rounded-xl">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                    <tr className="bg-slate-50/80 dark:bg-slate-900/75 border-b border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300">
                       <th className="py-2.5 px-3 font-medium">{t.sec1Cols[0]}</th>
                       <th className="py-2.5 px-3 font-medium">{t.sec1Cols[1]}</th>
                       <th className="py-2.5 px-3 font-medium">{t.sec1Cols[2]}</th>
@@ -414,15 +414,15 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
                       <th className="py-2.5 px-3 font-medium">{t.sec1Cols[5]}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-200/60 dark:divide-white/10">
                     {previousPosts.map((p) => (
                       <tr key={p.id}>
-                        <td className="py-2.5 px-3 font-medium text-slate-900">{p.post || '—'}</td>
-                        <td className="py-2.5 px-3 text-slate-700">{p.department || '—'}</td>
-                        <td className="py-2.5 px-3 text-slate-700">{p.grade || '—'}</td>
-                        <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600">{p.fromDate || '—'}</td>
-                        <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600">{p.toDate || '—'}</td>
-                        <td className="py-2.5 px-3 text-slate-600">{p.remarks || '—'}</td>
+                        <td className="py-2.5 px-3 font-medium text-slate-900 dark:text-slate-100">{p.post || '—'}</td>
+                        <td className="py-2.5 px-3 text-slate-700 dark:text-slate-300">{p.department || '—'}</td>
+                        <td className="py-2.5 px-3 text-slate-700 dark:text-slate-300">{p.grade || '—'}</td>
+                        <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600 dark:text-slate-400">{p.fromDate || '—'}</td>
+                        <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600 dark:text-slate-400">{p.toDate || '—'}</td>
+                        <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400">{p.remarks || '—'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -433,16 +433,16 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
 
           {/* 2. Educational Qualifications */}
           <section className="print-break-inside-avoid">
-            <h3 className="text-sm font-semibold text-slate-900 mb-3">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-3">
               {t.sec2Title} ({education.length})
             </h3>
             {education.length === 0 ? (
-              <p className="text-xs text-slate-500">{t.sec2Empty}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{t.sec2Empty}</p>
             ) : (
-              <div className="overflow-x-auto border border-slate-200 rounded-lg">
+              <div className="overflow-x-auto border border-slate-200/80 dark:border-white/10 rounded-xl">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                    <tr className="bg-slate-50/80 dark:bg-slate-900/75 border-b border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300">
                       <th className="py-2.5 px-3 font-medium">{t.sec2Cols[0]}</th>
                       <th className="py-2.5 px-3 font-medium">{t.sec2Cols[1]}</th>
                       <th className="py-2.5 px-3 font-medium">{t.sec2Cols[2]}</th>
@@ -450,14 +450,14 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
                       <th className="py-2.5 px-3 font-medium">{t.sec2Cols[4]}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-200/60 dark:divide-white/10">
                     {education.map((e) => (
                       <tr key={e.id}>
-                        <td className="py-2.5 px-3 font-medium text-slate-900">{e.qualification || '—'}</td>
-                        <td className="py-2.5 px-3 text-slate-700">{e.institution || '—'}</td>
-                        <td className="py-2.5 px-3 text-slate-700">{e.stream || '—'}</td>
-                        <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600">{e.year || '—'}</td>
-                        <td className="py-2.5 px-3 text-slate-700">{e.gradeOrResult || '—'}</td>
+                        <td className="py-2.5 px-3 font-medium text-slate-900 dark:text-slate-100">{e.qualification || '—'}</td>
+                        <td className="py-2.5 px-3 text-slate-700 dark:text-slate-300">{e.institution || '—'}</td>
+                        <td className="py-2.5 px-3 text-slate-700 dark:text-slate-300">{e.stream || '—'}</td>
+                        <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600 dark:text-slate-400">{e.year || '—'}</td>
+                        <td className="py-2.5 px-3 text-slate-700 dark:text-slate-300">{e.gradeOrResult || '—'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -468,16 +468,16 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
 
           {/* 3. Previous Workplaces */}
           <section className="print-break-inside-avoid">
-            <h3 className="text-sm font-semibold text-slate-900 mb-3">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-3">
               {t.sec3Title} ({workplaces.length})
             </h3>
             {workplaces.length === 0 ? (
-              <p className="text-xs text-slate-500">{t.sec3Empty}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{t.sec3Empty}</p>
             ) : (
-              <div className="overflow-x-auto border border-slate-200 rounded-lg">
+              <div className="overflow-x-auto border border-slate-200/80 dark:border-white/10 rounded-xl">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                    <tr className="bg-slate-50/80 dark:bg-slate-900/75 border-b border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300">
                       <th className="py-2.5 px-3 font-medium">{t.sec3Cols[0]}</th>
                       <th className="py-2.5 px-3 font-medium">{t.sec3Cols[1]}</th>
                       <th className="py-2.5 px-3 font-medium">{t.sec3Cols[2]}</th>
@@ -485,14 +485,14 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
                       <th className="py-2.5 px-3 font-medium">{t.sec3Cols[4]}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-200/60 dark:divide-white/10">
                     {workplaces.map((w) => (
                       <tr key={w.id}>
-                        <td className="py-2.5 px-3 font-medium text-slate-900">{w.workplace || '—'}</td>
-                        <td className="py-2.5 px-3 text-slate-700">{w.designation || '—'}</td>
-                        <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600">{w.fromDate || '—'}</td>
-                        <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600">{w.toDate || '—'}</td>
-                        <td className="py-2.5 px-3 text-slate-600">{w.duration || '—'}</td>
+                        <td className="py-2.5 px-3 font-medium text-slate-900 dark:text-slate-100">{w.workplace || '—'}</td>
+                        <td className="py-2.5 px-3 text-slate-700 dark:text-slate-300">{w.designation || '—'}</td>
+                        <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600 dark:text-slate-400">{w.fromDate || '—'}</td>
+                        <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600 dark:text-slate-400">{w.toDate || '—'}</td>
+                        <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400">{w.duration || '—'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -503,16 +503,16 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
 
           {/* 4. Family Information */}
           <section className="print-break-inside-avoid">
-            <h3 className="text-sm font-semibold text-slate-900 mb-3">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-3">
               {t.sec4Title} ({family.length})
             </h3>
             {family.length === 0 ? (
-              <p className="text-xs text-slate-500">{t.sec4Empty}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{t.sec4Empty}</p>
             ) : (
-              <div className="overflow-x-auto border border-slate-200 rounded-lg">
+              <div className="overflow-x-auto border border-slate-200/80 dark:border-white/10 rounded-xl">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                    <tr className="bg-slate-50/80 dark:bg-slate-900/75 border-b border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300">
                       <th className="py-2.5 px-3 font-medium">{t.sec4Cols[0]}</th>
                       <th className="py-2.5 px-3 font-medium">{t.sec4Cols[1]}</th>
                       <th className="py-2.5 px-3 font-medium">{t.sec4Cols[2]}</th>
@@ -521,15 +521,15 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
                       <th className="py-2.5 px-3 font-medium">{t.sec4Cols[5]}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-200/60 dark:divide-white/10">
                     {family.map((f) => (
                       <tr key={f.id}>
-                        <td className="py-2.5 px-3 font-medium text-slate-900">{f.name || '—'}</td>
-                        <td className="py-2.5 px-3 text-slate-700">{f.relationship || '—'}</td>
-                        <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600">{f.nicOrDob || '—'}</td>
-                        <td className="py-2.5 px-3 text-slate-700">{f.occupation || '—'}</td>
-                        <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600">{f.contactNo || '—'}</td>
-                        <td className="py-2.5 px-3 text-slate-600">{f.dependent || '—'}</td>
+                        <td className="py-2.5 px-3 font-medium text-slate-900 dark:text-slate-100">{f.name || '—'}</td>
+                        <td className="py-2.5 px-3 text-slate-700 dark:text-slate-300">{f.relationship || '—'}</td>
+                        <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600 dark:text-slate-400">{f.nicOrDob || '—'}</td>
+                        <td className="py-2.5 px-3 text-slate-700 dark:text-slate-300">{f.occupation || '—'}</td>
+                        <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600 dark:text-slate-400">{f.contactNo || '—'}</td>
+                        <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400">{f.dependent || '—'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -537,18 +537,19 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
               </div>
             )}
           </section>
+
           {/* 5. Scanned Personal File Documents (Google Drive Vault) */}
           <section className="no-print">
             <div className="flex items-center justify-between gap-4 mb-3">
-              <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                <FolderOpen className="w-4 h-4 text-teal-900" />
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                <FolderOpen className="w-4 h-4 text-teal-800 dark:text-teal-300" />
                 <span>{t.sec5Title} ({docs.length})</span>
               </h3>
               {canEdit && (
                 <button
                   type="button"
                   onClick={() => setShowDocForm(!showDocForm)}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-teal-900 bg-teal-50 hover:bg-teal-100 rounded-lg whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-teal-900 dark:text-teal-200 bg-teal-50/90 dark:bg-teal-900/40 hover:bg-teal-100 rounded-xl whitespace-nowrap shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   {t.attachDriveLink}
@@ -559,25 +560,25 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
             {showDocForm && canEdit && (
               <form
                 onSubmit={handleAddDoc}
-                className="mb-4 p-4 bg-slate-50 border border-slate-200 rounded-lg grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
+                className="mb-4 p-4 glass-subtle rounded-xl grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
               >
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">{t.docTitle}</label>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{t.docTitle}</label>
                   <input
                     type="text"
                     required
                     value={docTitle}
                     onChange={(e) => setDocTitle(e.target.value)}
                     placeholder="e.g. Appointment Letter PDF"
-                    className="w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                    className="w-full px-3 py-1.5 text-xs glass-input rounded-lg"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">{t.docCategory}</label>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{t.docCategory}</label>
                   <select
                     value={docCategory}
                     onChange={(e) => setDocCategory(e.target.value as StaffDocumentLink['category'])}
-                    className="w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                    className="w-full px-3 py-1.5 text-xs glass-input rounded-lg"
                   >
                     <option value="Appointment">Appointment</option>
                     <option value="EB Certificate">EB Certificate</option>
@@ -588,44 +589,44 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">{t.docUrl}</label>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{t.docUrl}</label>
                   <input
                     type="url"
                     required
                     value={docUrl}
                     onChange={(e) => setDocUrl(e.target.value)}
                     placeholder="https://drive.google.com/file/d/..."
-                    className="w-full px-3 py-1.5 text-xs font-mono bg-white border border-slate-200 rounded-md"
+                    className="w-full px-3 py-1.5 text-xs font-mono glass-input rounded-lg"
                   />
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="submit"
-                    className="px-4 py-1.5 text-xs font-semibold text-white bg-teal-900 rounded-md hover:bg-teal-800"
+                    className="px-4 py-1.5 text-xs font-semibold text-white bg-teal-800 dark:bg-teal-600 rounded-lg hover:bg-teal-900 dark:hover:bg-teal-500"
                   >
                     {t.saveLink}
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowDocForm(false)}
-                    className="px-2 py-1.5 text-xs text-slate-600"
+                    className="px-2 py-1.5 text-xs text-slate-600 dark:text-slate-300"
                   >
                     {ui.common.cancel}
                   </button>
                 </div>
-                {docError && <p className="sm:col-span-4 text-xs text-red-700">{docError}</p>}
+                {docError && <p className="sm:col-span-4 text-xs text-red-700 dark:text-red-400">{docError}</p>}
               </form>
             )}
 
             {docs.length === 0 ? (
-              <p className="text-xs text-slate-500">{t.noDocs}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{t.noDocs}</p>
             ) : (
-              <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg">
+              <div className="divide-y divide-slate-200/60 dark:divide-white/10 border border-slate-200/80 dark:border-white/10 rounded-xl">
                 {docs.map((d) => (
                   <div key={d.id} className="px-4 py-3 flex items-center justify-between gap-4 text-xs">
                     <div>
-                      <p className="font-medium text-slate-900">{d.title}</p>
-                      <p className="text-slate-500 mt-0.5">
+                      <p className="font-medium text-slate-900 dark:text-slate-100">{d.title}</p>
+                      <p className="text-slate-500 dark:text-slate-400 mt-0.5">
                         {d.category} · {d.addedAt.slice(0, 10)}
                       </p>
                     </div>
@@ -634,7 +635,7 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
                         href={d.driveUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-teal-900 bg-teal-50 hover:bg-teal-100 rounded-md"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-teal-900 dark:text-teal-200 bg-teal-50/90 dark:bg-teal-900/40 hover:bg-teal-100 rounded-lg"
                       >
                         {t.openDrive} <ExternalLink className="w-3 h-3" />
                       </a>
@@ -643,7 +644,7 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
                           type="button"
                           onClick={() => handleDeleteDoc(d.id)}
                           title={ui.common.delete}
-                          className="p-1.5 text-red-600 hover:bg-red-50 rounded-md"
+                          className="p-1.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
