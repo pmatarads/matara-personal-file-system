@@ -116,6 +116,7 @@ export interface UiStrings {
     sec4Empty: string;
     sec4Cols: [string, string, string, string, string, string];
     sec5Title: string;
+    sec6Title: string;
     attachDriveLink: string;
     docTitle: string;
     docCategory: string;
@@ -137,6 +138,7 @@ export interface UiStrings {
       trilingual: string;
       career: string;
       family: string;
+      extra: string;
     };
     saveButton: string;
     savingButton: string;
@@ -371,6 +373,7 @@ const SI: UiStrings = {
     sec4Empty: 'පවුලේ තොරතුරු ඇතුළත් කර නොමැත.',
     sec4Cols: ['නම', 'ඥාතිත්වය', 'NIC / උපන් දිනය', 'රැකියාව', 'දුරකථන අංකය', 'යැපෙන්නෙක්ද'],
     sec5Title: '05. ස්කෑන් කළ ලිපිගොනු (Google Drive සබැඳි)',
+    sec6Title: '06. අමතර Google Sheet තොරතුරු',
     attachDriveLink: 'Drive සබැඳියක් එක් කරන්න',
     docTitle: 'ලේඛනයේ නම',
     docCategory: 'වර්ගය',
@@ -392,6 +395,7 @@ const SI: UiStrings = {
       trilingual: '03. දෙමළ සහ ඉංග්‍රීසි',
       career: '04. සේවා ඉතිහාසය හා අධ්‍යාපනය',
       family: '05. පවුලේ තොරතුරු',
+      extra: '06. අමතර තීරු',
     },
     saveButton: 'පුද්ගලික ලිපිගොනුව සුරකින්න',
     savingButton: 'Google Sheet වෙත සුරැකෙමින් පවතී...',
@@ -652,6 +656,7 @@ const TA: UiStrings = {
     sec4Empty: 'குடும்பத் தகவல்கள் பதிவு செய்யப்படவில்லை.',
     sec4Cols: ['பெயர்', 'உறவு', 'NIC / பிறந்த திகதி', 'தொழில்', 'தொடர்பு இலக்கம்', 'சார்ந்தவர்'],
     sec5Title: '05. ஸ்கேன் செய்யப்பட்ட ஆவணங்கள் (Google Drive)',
+    sec6Title: '06. மேலதிக Google Sheet தகவல்கள்',
     attachDriveLink: 'Drive இணைப்பைச் சேர்',
     docTitle: 'ஆவணப் பெயர்',
     docCategory: 'வகை',
@@ -673,6 +678,7 @@ const TA: UiStrings = {
       trilingual: '03. தமிழ் & ஆங்கிலம்',
       career: '04. சேவை வரலாறு & கல்வி',
       family: '05. குடும்பத் தகவல்',
+      extra: '06. மேலதிக நிரல்கள்',
     },
     saveButton: 'தனிப்பட்ட கோப்பை சேமி',
     savingButton: 'சேமிக்கப்படுகிறது...',
@@ -930,6 +936,7 @@ const EN: UiStrings = {
     sec4Empty: 'No family members recorded.',
     sec4Cols: ['Name', 'Relationship', 'NIC / DOB', 'Occupation', 'Contact', 'Dependent'],
     sec5Title: '05. Scanned Personal File Documents (Google Drive Vault)',
+    sec6Title: '06. Additional Google Sheet Fields',
     attachDriveLink: 'Attach Drive Link',
     docTitle: 'Document Title',
     docCategory: 'Category',
@@ -951,6 +958,7 @@ const EN: UiStrings = {
       trilingual: '03. Tamil & English',
       career: '04. Career & Education',
       family: '05. Family Info',
+      extra: '06. Extra Sheet Columns',
     },
     saveButton: 'Save Personal File',
     savingButton: 'Saving to Sheet...',

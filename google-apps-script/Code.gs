@@ -41,7 +41,7 @@ function doGet(e) {
   return jsonOut_({
     ok: true,
     service: 'Matara DS PFMS',
-    version: '2.3',
+    version: '2.4',
     initialized: config.initialized,
     staffCount: rowCount
   });
@@ -59,7 +59,7 @@ function doPost(e) {
       const staffSheet = getStaffSheet_(ss);
       return jsonOut_({
         ok: true,
-        version: '2.3',
+        version: '2.4',
         initialized: config.initialized,
         totalStaffCount: staffSheet ? Math.max(0, staffSheet.getLastRow() - 1) : 0
       });
@@ -936,10 +936,91 @@ function getStaffSheet_(ss) {
   return null;
 }
 
+const HEADER_ALIAS_MAP_ = (function () {
+  const map = {};
+  function add(canonical, aliases) {
+    map[normalizeHeaderToken_(canonical)] = canonical;
+    for (var i = 0; i < aliases.length; i++) {
+      map[normalizeHeaderToken_(aliases[i])] = canonical;
+    }
+  }
+  for (var h = 0; h < EXPECTED_HEADERS.length; h++) {
+    map[normalizeHeaderToken_(EXPECTED_HEADERS[h])] = EXPECTED_HEADERS[h];
+  }
+  add('STAFF_ID', ['STAFF ID', 'STAFFID', 'EMP ID', 'EMPLOYEE ID', 'EMPLOYEE_ID', 'ID NO', 'ID_NO']);
+  add('DESIGNATION', ['POST', 'POSITION', 'JOB TITLE', 'TITLE', 'තනතුර']);
+  add('FULL_NAME', ['FULL NAME', 'FULLNAME', 'NAME', 'NAME SINHALA', 'FULL NAME SINHALA', 'OFFICER NAME', 'සම්පූර්ණ නම', 'නම']);
+  add('PERSONAL_FILE_NO', ['PERSONAL FILE NO', 'FILE NO', 'FILE_NO', 'PF NO', 'PF_NO', 'PERSONAL FILE', 'ලිපිගොනු අංකය', 'පුද්ගලික ලිපිගොනු අංකය']);
+  add('APPOINTMENT_NO', ['APPOINTMENT NO', 'APP NO', 'APP_NO', 'LETTER NO', 'පත්වීම් අංකය']);
+  add('APPOINTMENT_DATE', ['APPOINTMENT DATE', 'FIRST APPOINTMENT DATE', 'FIRST_APPOINTMENT_DATE', 'APP DATE', 'පත්වීම් දිනය', 'පළමු පත්වීම් දිනය']);
+  add('DATE_OF_BIRTH', ['DATE OF BIRTH', 'DOB', 'BIRTH DATE', 'BIRTH_DATE', 'BIRTHDAY', 'උපන් දිනය']);
+  add('OFFICE_JOIN_DATE', ['OFFICE JOIN DATE', 'JOIN DATE', 'JOIN_DATE', 'JOINED DATE', 'MATARA JOIN DATE', 'කාර්යාලයට එක්වූ දිනය']);
+  add('NIC_NO', ['NIC NO', 'NIC', 'NIC NUMBER', 'NIC_NUMBER', 'NATIONAL ID', 'NATIONAL_ID', 'ID NUMBER', 'ජාතික හැඳුනුම්පත් අංකය']);
+  add('ADDRESS', ['PERMANENT ADDRESS', 'RESIDENTIAL ADDRESS', 'ADDRESS SINHALA', 'ලිපිනය']);
+  add('PHONE_NO', ['PHONE NO', 'PHONE', 'MOBILE', 'MOBILE NO', 'MOBILE_NO', 'TELEPHONE', 'TP NO', 'TP_NO', 'CONTACT NO', 'CONTACT_NO', 'දුරකථන අංකය']);
+  add('DIVISION', ['BRANCH', 'SECTION', 'UNIT', 'DIVISION SINHALA', 'අංශය']);
+  add('EMPLOYMENT_STATUS', ['EMPLOYMENT STATUS', 'STATUS', 'SERVICE STATUS', 'සේවා තත්ත්වය']);
+  add('REMARKS', ['REMARK', 'NOTE', 'NOTES', 'COMMENT', 'COMMENTS', 'විශේෂ සටහන්', 'සටහන්']);
+  add('සමත් වූ කඩඉම් විභාගය', ['EB EXAM', 'EB EXAMS', 'EFFICIENCY BAR EXAM', 'EXAM SINHALA', 'KADAIM VIBHAGAYA']);
+  add('වැන්දඹු හා අනත්දරු විශ්‍රාම වැටුප් අංකය', ['WOP NO', 'WOP_NO', 'W OP NO', 'W AND OP NO', 'W&OP NO', 'W&OP_NO', 'WIDOW ORPHAN PENSION NO']);
+  add('FULL_NAME_TAMIL', ['TAMIL NAME', 'NAME TAMIL', 'FULL NAME TAMIL']);
+  add('FULL_NAME_ENGLISH', ['ENGLISH NAME', 'NAME ENGLISH', 'FULL NAME ENGLISH']);
+  add('ADDRESS_TAMIL', ['TAMIL ADDRESS', 'ADDRESS TAMIL']);
+  add('ADDRESS_ENGLISH', ['ENGLISH ADDRESS', 'ADDRESS ENGLISH']);
+  add('EMPLOYMENT_STATUS_TAMIL', ['STATUS TAMIL', 'EMPLOYMENT STATUS TAMIL']);
+  add('EMPLOYMENT_STATUS_ENGLISH', ['STATUS ENGLISH', 'EMPLOYMENT STATUS ENGLISH']);
+  add('EXAM_TAMIL', ['EB EXAM TAMIL', 'EXAM TAMIL']);
+  add('EXAM_ENGLISH', ['EB EXAM ENGLISH', 'EXAM ENGLISH']);
+  add('REMARKS_TAMIL', ['REMARK TAMIL', 'REMARKS TAMIL']);
+  add('REMARKS_ENGLISH', ['REMARK ENGLISH', 'REMARKS ENGLISH']);
+  add('DIVISION_TAMIL', ['TAMIL DIVISION', 'DIVISION TAMIL']);
+  add('DIVISION_ENGLISH', ['ENGLISH DIVISION', 'DIVISION ENGLISH']);
+  add('WHATSAPP_NO', ['WHATSAPP NO', 'WHATSAPP', 'WA NO', 'WA_NO', 'WHATSAPP NUMBER']);
+  add('LAST_INCREMENT_DATE', ['LAST INCREMENT DATE', 'INCREMENT DATE', 'INCREMENT_DATE', 'LAST INC DATE', 'අවසන් වැටුප් වර්ධක දිනය']);
+  add('GRADE_III_APPOINTMENT_DATE', ['GRADE 3 APPOINTMENT DATE', 'GRADE_3_APPOINTMENT_DATE', 'GRADE III APPOINTMENT']);
+  add('GRADE_III_EB_PASS_DATE', ['GRADE 3 EB PASS DATE', 'GRADE_3_EB_PASS_DATE', 'GRADE III EB']);
+  add('SECOND_LANGUAGE_DATE', ['2ND LANGUAGE DATE', '2ND_LANGUAGE_DATE', 'SECOND LANGUAGE']);
+  add('PROBATION_FROM', ['PROBATION START', 'PROBATION FROM DATE']);
+  add('PROBATION_TO', ['PROBATION END', 'PROBATION TO DATE']);
+  add('POST_CONFIRMATION_DATE', ['CONFIRMATION DATE', 'CONFIRMATION_DATE', 'POST CONFIRMATION']);
+  add('GRADE_II_APPOINTMENT_DATE', ['GRADE 2 APPOINTMENT DATE', 'GRADE_2_APPOINTMENT_DATE', 'GRADE II APPOINTMENT']);
+  add('GRADE_II_EB_PASS_DATE', ['GRADE 2 EB PASS DATE', 'GRADE_2_EB_PASS_DATE', 'GRADE II EB']);
+  add('GRADE_I_APPOINTMENT_DATE', ['GRADE 1 APPOINTMENT DATE', 'GRADE_1_APPOINTMENT_DATE', 'GRADE I APPOINTMENT']);
+  add('GRADE_I_EB_PASS_DATE', ['GRADE 1 EB PASS DATE', 'GRADE_1_EB_PASS_DATE', 'GRADE I EB']);
+  add('SUPRA_GRADE_APPOINTMENT_DATE', ['SUPRA GRADE APPOINTMENT', 'SUPRA APPOINTMENT DATE']);
+  add('PREVIOUS_PUBLIC_SERVICE_POSTS_JSON', ['PREVIOUS PUBLIC SERVICE POSTS', 'PREVIOUS_PUBLIC_SERVICE_POSTS']);
+  add('EDUCATION_QUALIFICATIONS_JSON', ['EDUCATION QUALIFICATIONS', 'EDUCATION_QUALIFICATIONS']);
+  add('PREVIOUS_WORKPLACES_JSON', ['PREVIOUS WORKPLACES', 'PREVIOUS_WORKPLACES']);
+  add('FAMILY_INFORMATION_JSON', ['FAMILY INFORMATION', 'FAMILY_INFORMATION']);
+  return map;
+})();
+
+function normalizeHeaderToken_(val) {
+  return String(val || '')
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .replace(/\u00A0/g, ' ')
+    .trim()
+    .replace(/[()[\]]/g, ' ')
+    .replace(/[\s\-_/]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .toUpperCase();
+}
+
+function resolveCanonicalHeader_(rawHeader) {
+  const trimmed = String(rawHeader || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+  if (!trimmed) return '';
+  if (EXPECTED_HEADERS.indexOf(trimmed) !== -1) return trimmed;
+  const token = normalizeHeaderToken_(trimmed);
+  return HEADER_ALIAS_MAP_[token] || trimmed;
+}
+
 function getHeaderIndexMap_(sheet) {
   const lastCol = Math.max(1, sheet.getLastColumn());
-  const headers = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(function (h) {
-    return String(h || '').trim();
+  const rawHeaders = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(function (h) {
+    return String(h || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+  });
+  const headers = rawHeaders.map(function (h) {
+    return resolveCanonicalHeader_(h);
   });
   const firstIndexByHeader = {};
   for (var c = 0; c < headers.length; c++) {
@@ -947,18 +1028,22 @@ function getHeaderIndexMap_(sheet) {
       firstIndexByHeader[headers[c]] = c;
     }
   }
-  return { headers: headers, firstIndexByHeader: firstIndexByHeader };
+  return { headers: headers, rawHeaders: rawHeaders, firstIndexByHeader: firstIndexByHeader };
 }
 
 function readAllStaffRecords_(ss) {
   const sheet = getStaffSheet_(ss);
   if (!sheet || sheet.getLastRow() < 2) return [];
-  const data = sheet.getDataRange().getDisplayValues();
-  const headers = data[0].map(function (h) { return String(h || '').trim(); });
+  const range = sheet.getDataRange();
+  const rawValues = range.getValues();
+  const data = range.getDisplayValues();
+  const tz = ss.getSpreadsheetTimeZone() || Session.getScriptTimeZone() || 'Asia/Colombo';
+  const headers = data[0].map(function (h) { return resolveCanonicalHeader_(h); });
   const records = [];
 
   for (var r = 1; r < data.length; r++) {
     const row = data[r];
+    const rawRow = rawValues[r] || [];
     const rec = {};
     for (var h = 0; h < EXPECTED_HEADERS.length; h++) {
       rec[EXPECTED_HEADERS[h]] = '';
@@ -966,13 +1051,19 @@ function readAllStaffRecords_(ss) {
     for (var c = 0; c < headers.length; c++) {
       const colName = headers[c];
       if (!colName) continue;
-      const cellVal = String(row[c] || '').trim();
-      if (cellVal !== '' || rec[colName] === '') {
+      var cellVal = '';
+      var rawCell = rawRow[c];
+      if (rawCell instanceof Date && !isNaN(rawCell.getTime())) {
+        cellVal = Utilities.formatDate(rawCell, tz, 'yyyy-MM-dd');
+      } else {
+        cellVal = String(row[c] || '').trim();
+      }
+      if (cellVal !== '' || rec[colName] === '' || rec[colName] === undefined) {
         rec[colName] = cellVal;
       }
     }
     if (rec.NIC_NO) rec.NIC_NO = normalizeId_(rec.NIC_NO);
-    if (rec.STAFF_ID || rec.NIC_NO || rec.FULL_NAME || rec.FULL_NAME_ENGLISH) {
+    if (rec.STAFF_ID || rec.NIC_NO || rec.FULL_NAME || rec.FULL_NAME_ENGLISH || rec.FULL_NAME_TAMIL) {
       records.push(rec);
     }
   }
@@ -982,9 +1073,12 @@ function readAllStaffRecords_(ss) {
 function applyRecordToRow_(rowArray, sheetHeaders, record) {
   const out = rowArray.slice();
   for (var c = 0; c < sheetHeaders.length; c++) {
-    const h = sheetHeaders[c];
-    if (h && Object.prototype.hasOwnProperty.call(record, h)) {
-      out[c] = record[h] !== undefined && record[h] !== null ? String(record[h]) : '';
+    const rawH = String(sheetHeaders[c] || '').trim();
+    const canonH = resolveCanonicalHeader_(rawH);
+    if (canonH && Object.prototype.hasOwnProperty.call(record, canonH)) {
+      out[c] = record[canonH] !== undefined && record[canonH] !== null ? String(record[canonH]) : '';
+    } else if (rawH && Object.prototype.hasOwnProperty.call(record, rawH)) {
+      out[c] = record[rawH] !== undefined && record[rawH] !== null ? String(record[rawH]) : '';
     }
   }
   return out;

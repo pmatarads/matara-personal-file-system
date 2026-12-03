@@ -48,7 +48,7 @@ export const STAFF_REGISTER_HEADERS = [
 
 export type StaffColumnKey = (typeof STAFF_REGISTER_HEADERS)[number];
 
-export type StaffRecord = Record<StaffColumnKey, string>;
+export type StaffRecord = Record<StaffColumnKey, string> & Record<string, string>;
 
 export type RoleType =
   | 'SUPER_ADMIN'

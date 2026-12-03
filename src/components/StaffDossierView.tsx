@@ -28,6 +28,7 @@ import {
   exportStaffToTsv,
   formatDateIso,
   formatWhatsAppLink,
+  getExtraSheetColumns,
   getLocalizedField,
   parseDateSafe,
   parseEducation,
@@ -113,6 +114,7 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
   const education = parseEducation(staff.EDUCATION_QUALIFICATIONS_JSON);
   const workplaces = parseWorkplaces(staff.PREVIOUS_WORKPLACES_JSON);
   const family = parseFamily(staff.FAMILY_INFORMATION_JSON);
+  const extraColumns = getExtraSheetColumns(staff);
   const alerts = computeHrAlerts([staff]);
 
   const dob = parseDateSafe(staff.DATE_OF_BIRTH);
@@ -655,6 +657,28 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
               </div>
             )}
           </section>
+
+          {/* 6. Additional Custom Google Sheet Columns */}
+          {extraColumns.length > 0 && (
+            <section className="print-break-inside-avoid pt-2 border-t border-slate-200/80 dark:border-white/10">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-3">
+                {t.sec6Title} ({extraColumns.length})
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {extraColumns.map((col) => (
+                  <div
+                    key={col.key}
+                    className="p-3 glass-subtle rounded-xl border border-slate-200/70 dark:border-white/10"
+                  >
+                    <p className="text-xs text-slate-500 dark:text-slate-400 break-words">{col.key}</p>
+                    <p className="text-sm font-medium text-slate-900 dark:text-slate-100 mt-0.5 break-words">
+                      {col.value}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
 
         {/* Official Print Sign-off Block */}

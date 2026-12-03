@@ -39,19 +39,140 @@ export function isValidNic(nic: string): boolean {
   return /^(\d{9}[VX]|\d{12})$/.test(clean);
 }
 
+function normalizeHeaderToken(val: string): string {
+  return String(val || '')
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .replace(/\u00A0/g, ' ')
+    .trim()
+    .replace(/[()[\]]/g, ' ')
+    .replace(/[\s\-_/]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .toUpperCase();
+}
+
+const HEADER_ALIAS_LOOKUP = new Map<string, StaffColumnKey>();
+(() => {
+  const add = (canonical: StaffColumnKey, aliases: string[]) => {
+    HEADER_ALIAS_LOOKUP.set(normalizeHeaderToken(canonical), canonical);
+    for (const a of aliases) {
+      HEADER_ALIAS_LOOKUP.set(normalizeHeaderToken(a), canonical);
+    }
+  };
+  for (const h of STAFF_REGISTER_HEADERS) {
+    HEADER_ALIAS_LOOKUP.set(normalizeHeaderToken(h), h);
+  }
+  add('STAFF_ID', ['STAFF ID', 'STAFFID', 'EMP ID', 'EMPLOYEE ID', 'ID NO', 'ID_NO']);
+  add('DESIGNATION', ['POST', 'POSITION', 'JOB TITLE', 'TITLE', 'තනතුර']);
+  add('FULL_NAME', ['FULL NAME', 'FULLNAME', 'NAME', 'NAME SINHALA', 'FULL NAME SINHALA', 'OFFICER NAME', 'සම්පූර්ණ නම', 'නම']);
+  add('PERSONAL_FILE_NO', ['PERSONAL FILE NO', 'FILE NO', 'FILE_NO', 'PF NO', 'PF_NO', 'PERSONAL FILE', 'ලිපිගොනු අංකය', 'පුද්ගලික ලිපිගොනු අංකය']);
+  add('APPOINTMENT_NO', ['APPOINTMENT NO', 'APP NO', 'APP_NO', 'LETTER NO', 'පත්වීම් අංකය']);
+  add('APPOINTMENT_DATE', ['APPOINTMENT DATE', 'FIRST APPOINTMENT DATE', 'APP DATE', 'පත්වීම් දිනය', 'පළමු පත්වීම් දිනය']);
+  add('DATE_OF_BIRTH', ['DATE OF BIRTH', 'DOB', 'BIRTH DATE', 'BIRTH_DATE', 'BIRTHDAY', 'උපන් දිනය']);
+  add('OFFICE_JOIN_DATE', ['OFFICE JOIN DATE', 'JOIN DATE', 'JOIN_DATE', 'JOINED DATE', 'MATARA JOIN DATE', 'කාර්යාලයට එක්වූ දිනය']);
+  add('NIC_NO', ['NIC NO', 'NIC', 'NIC NUMBER', 'NIC_NUMBER', 'NATIONAL ID', 'NATIONAL_ID', 'ID NUMBER', 'ජාතික හැඳුනුම්පත් අංකය']);
+  add('ADDRESS', ['PERMANENT ADDRESS', 'RESIDENTIAL ADDRESS', 'ADDRESS SINHALA', 'ලිපිනය']);
+  add('PHONE_NO', ['PHONE NO', 'PHONE', 'MOBILE', 'MOBILE NO', 'MOBILE_NO', 'TELEPHONE', 'TP NO', 'CONTACT NO', 'දුරකථන අංකය']);
+  add('DIVISION', ['BRANCH', 'SECTION', 'UNIT', 'DIVISION SINHALA', 'අංශය']);
+  add('EMPLOYMENT_STATUS', ['EMPLOYMENT STATUS', 'STATUS', 'SERVICE STATUS', 'සේවා තත්ත්වය']);
+  add('REMARKS', ['REMARK', 'NOTE', 'NOTES', 'COMMENT', 'COMMENTS', 'විශේෂ සටහන්', 'සටහන්']);
+  add('සමත් වූ කඩඉම් විභාගය', ['EB EXAM', 'EB EXAMS', 'EFFICIENCY BAR EXAM', 'EXAM SINHALA']);
+  add('වැන්දඹු හා අනත්දරු විශ්‍රාම වැටුප් අංකය', ['WOP NO', 'WOP_NO', 'W OP NO', 'W AND OP NO', 'W&OP NO', 'W&OP_NO', 'WIDOW ORPHAN PENSION NO']);
+  add('FULL_NAME_TAMIL', ['TAMIL NAME', 'NAME TAMIL', 'FULL NAME TAMIL']);
+  add('FULL_NAME_ENGLISH', ['ENGLISH NAME', 'NAME ENGLISH', 'FULL NAME ENGLISH']);
+  add('ADDRESS_TAMIL', ['TAMIL ADDRESS', 'ADDRESS TAMIL']);
+  add('ADDRESS_ENGLISH', ['ENGLISH ADDRESS', 'ADDRESS ENGLISH']);
+  add('EMPLOYMENT_STATUS_TAMIL', ['STATUS TAMIL', 'EMPLOYMENT STATUS TAMIL']);
+  add('EMPLOYMENT_STATUS_ENGLISH', ['STATUS ENGLISH', 'EMPLOYMENT STATUS ENGLISH']);
+  add('EXAM_TAMIL', ['EB EXAM TAMIL', 'EXAM TAMIL']);
+  add('EXAM_ENGLISH', ['EB EXAM ENGLISH', 'EXAM ENGLISH']);
+  add('REMARKS_TAMIL', ['REMARK TAMIL', 'REMARKS TAMIL']);
+  add('REMARKS_ENGLISH', ['REMARK ENGLISH', 'REMARKS ENGLISH']);
+  add('DIVISION_TAMIL', ['TAMIL DIVISION', 'DIVISION TAMIL']);
+  add('DIVISION_ENGLISH', ['ENGLISH DIVISION', 'DIVISION ENGLISH']);
+  add('WHATSAPP_NO', ['WHATSAPP NO', 'WHATSAPP', 'WA NO', 'WA_NO', 'WHATSAPP NUMBER']);
+  add('LAST_INCREMENT_DATE', ['LAST INCREMENT DATE', 'INCREMENT DATE', 'INCREMENT_DATE', 'LAST INC DATE', 'අවසන් වැටුප් වර්ධක දිනය']);
+  add('GRADE_III_APPOINTMENT_DATE', ['GRADE 3 APPOINTMENT DATE', 'GRADE_3_APPOINTMENT_DATE', 'GRADE III APPOINTMENT']);
+  add('GRADE_III_EB_PASS_DATE', ['GRADE 3 EB PASS DATE', 'GRADE_3_EB_PASS_DATE', 'GRADE III EB']);
+  add('SECOND_LANGUAGE_DATE', ['2ND LANGUAGE DATE', '2ND_LANGUAGE_DATE', 'SECOND LANGUAGE']);
+  add('PROBATION_FROM', ['PROBATION START', 'PROBATION FROM DATE']);
+  add('PROBATION_TO', ['PROBATION END', 'PROBATION TO DATE']);
+  add('POST_CONFIRMATION_DATE', ['CONFIRMATION DATE', 'CONFIRMATION_DATE', 'POST CONFIRMATION']);
+  add('GRADE_II_APPOINTMENT_DATE', ['GRADE 2 APPOINTMENT DATE', 'GRADE_2_APPOINTMENT_DATE', 'GRADE II APPOINTMENT']);
+  add('GRADE_II_EB_PASS_DATE', ['GRADE 2 EB PASS DATE', 'GRADE_2_EB_PASS_DATE', 'GRADE II EB']);
+  add('GRADE_I_APPOINTMENT_DATE', ['GRADE 1 APPOINTMENT DATE', 'GRADE_1_APPOINTMENT_DATE', 'GRADE I APPOINTMENT']);
+  add('GRADE_I_EB_PASS_DATE', ['GRADE 1 EB PASS DATE', 'GRADE_1_EB_PASS_DATE', 'GRADE I EB']);
+  add('SUPRA_GRADE_APPOINTMENT_DATE', ['SUPRA GRADE APPOINTMENT', 'SUPRA APPOINTMENT DATE']);
+  add('PREVIOUS_PUBLIC_SERVICE_POSTS_JSON', ['PREVIOUS PUBLIC SERVICE POSTS', 'PREVIOUS_PUBLIC_SERVICE_POSTS']);
+  add('EDUCATION_QUALIFICATIONS_JSON', ['EDUCATION QUALIFICATIONS', 'EDUCATION_QUALIFICATIONS']);
+  add('PREVIOUS_WORKPLACES_JSON', ['PREVIOUS WORKPLACES', 'PREVIOUS_WORKPLACES']);
+  add('FAMILY_INFORMATION_JSON', ['FAMILY INFORMATION', 'FAMILY_INFORMATION']);
+})();
+
+export function resolveCanonicalHeaderKey(rawHeader: string): string {
+  const cleaned = String(rawHeader || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+  if (!cleaned) return '';
+  if ((STAFF_REGISTER_HEADERS as readonly string[]).includes(cleaned)) return cleaned;
+  return HEADER_ALIAS_LOOKUP.get(normalizeHeaderToken(cleaned)) ?? cleaned;
+}
+
+const KNOWN_HEADER_SET = new Set<string>(STAFF_REGISTER_HEADERS);
+
+export function getExtraSheetColumns(staff: StaffRecord): Array<{ key: string; value: string }> {
+  const extras: Array<{ key: string; value: string }> = [];
+  for (const key of Object.keys(staff)) {
+    if (KNOWN_HEADER_SET.has(key)) continue;
+    const val = String(staff[key] ?? '').trim();
+    if (val !== '') {
+      extras.push({ key, value: val });
+    }
+  }
+  return extras;
+}
+
+function getNormalizedObjectLookup(obj: Record<string, unknown>): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const [k, v] of Object.entries(obj)) {
+    if (v === undefined || v === null) continue;
+    const str = String(v).trim();
+    if (!str) continue;
+    map.set(k.trim().toLowerCase().replace(/[\s_-]+/g, ''), str);
+  }
+  return map;
+}
+
+function pickField(obj: Record<string, unknown>, lookup: Map<string, string>, candidates: string[]): string {
+  for (const c of candidates) {
+    const direct = obj[c];
+    if (direct !== undefined && direct !== null && String(direct).trim() !== '') {
+      return String(direct).trim();
+    }
+    const norm = c.trim().toLowerCase().replace(/[\s_-]+/g, '');
+    const hit = lookup.get(norm);
+    if (hit) return hit;
+  }
+  return '';
+}
+
 export function safeParseJsonArray<T extends Record<string, unknown>>(
   raw: string | undefined | null
-): { items: T[]; parseError: boolean } {
+): { items: T[]; parseError: boolean; rawText?: string } {
   const trimmed = String(raw || '').trim();
   if (!trimmed) {
     return { items: [], parseError: false };
   }
   try {
-    const parsed = JSON.parse(trimmed);
+    let parsed: unknown = JSON.parse(trimmed);
+    // Handle double-encoded JSON string
+    if (typeof parsed === 'string') {
+      const inner = parsed.trim();
+      if (inner.startsWith('[') || inner.startsWith('{')) {
+        parsed = JSON.parse(inner);
+      }
+    }
     if (Array.isArray(parsed)) {
       return {
         items: parsed.map((item, idx) => ({
-          id: String((item && item.id) || `row-${idx + 1}`),
+          id: String((item && typeof item === 'object' && (item as Record<string, unknown>).id) || `row-${idx + 1}`),
           ...(typeof item === 'object' && item !== null ? item : { value: String(item) }),
         })) as T[],
         parseError: false,
@@ -59,73 +180,143 @@ export function safeParseJsonArray<T extends Record<string, unknown>>(
     }
     if (typeof parsed === 'object' && parsed !== null) {
       return {
-        items: [{ id: 'row-1', ...parsed }] as T[],
+        items: [{ id: 'row-1', ...(parsed as Record<string, unknown>) }] as unknown as T[],
         parseError: false,
       };
     }
-    return { items: [], parseError: true };
+    return { items: [], parseError: true, rawText: trimmed };
   } catch {
-    return { items: [], parseError: true };
+    return { items: [], parseError: true, rawText: trimmed };
   }
 }
 
 export function parsePreviousPosts(raw: string): PreviousPostItem[] {
-  const { items } = safeParseJsonArray<Record<string, unknown>>(raw);
-  return items.map((item, idx) => ({
-    ...item,
-    id: String(item.id || `post-${idx + 1}`),
-    post: String(item.post || item.designation || item.title || ''),
-    department: String(item.department || item.ministry || item.office || ''),
-    grade: String(item.grade || ''),
-    fromDate: String(item.fromDate || item.from || item.startDate || ''),
-    toDate: String(item.toDate || item.to || item.endDate || ''),
-    remarks: String(item.remarks || item.note || ''),
-  }));
+  const { items, parseError, rawText } = safeParseJsonArray<Record<string, unknown>>(raw);
+  if (parseError && rawText) {
+    return rawText
+      .split(/\r?\n|;/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line, idx) => ({
+        id: `post-txt-${idx + 1}`,
+        post: line,
+        department: '',
+        grade: '',
+        fromDate: '',
+        toDate: '',
+        remarks: '',
+      }));
+  }
+  return items.map((item, idx) => {
+    const lk = getNormalizedObjectLookup(item);
+    return {
+      ...item,
+      id: String(item.id || `post-${idx + 1}`),
+      post: pickField(item, lk, ['post', 'designation', 'title', 'position', 'value', 'තනතුර']),
+      department: pickField(item, lk, ['department', 'ministry', 'office', 'institution', 'station', 'දෙපාර්තමේන්තුව', 'ආයතනය']),
+      grade: pickField(item, lk, ['grade', 'class', 'ශ්‍රේණිය']),
+      fromDate: pickField(item, lk, ['fromDate', 'from', 'startDate', 'start', 'සිට']),
+      toDate: pickField(item, lk, ['toDate', 'to', 'endDate', 'end', 'දක්වා']),
+      remarks: pickField(item, lk, ['remarks', 'remark', 'note', 'notes', 'සටහන්']),
+    };
+  });
 }
 
 export function parseEducation(raw: string): EducationQualificationItem[] {
-  const { items } = safeParseJsonArray<Record<string, unknown>>(raw);
-  return items.map((item, idx) => ({
-    ...item,
-    id: String(item.id || `edu-${idx + 1}`),
-    qualification: String(item.qualification || item.degree || item.exam || item.title || ''),
-    institution: String(item.institution || item.university || item.school || ''),
-    year: String(item.year || item.completedYear || ''),
-    gradeOrResult: String(item.gradeOrResult || item.result || item.grade || ''),
-    stream: String(item.stream || item.subject || ''),
-  }));
+  const { items, parseError, rawText } = safeParseJsonArray<Record<string, unknown>>(raw);
+  if (parseError && rawText) {
+    return rawText
+      .split(/\r?\n|;/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line, idx) => ({
+        id: `edu-txt-${idx + 1}`,
+        qualification: line,
+        institution: '',
+        year: '',
+        gradeOrResult: '',
+        stream: '',
+      }));
+  }
+  return items.map((item, idx) => {
+    const lk = getNormalizedObjectLookup(item);
+    return {
+      ...item,
+      id: String(item.id || `edu-${idx + 1}`),
+      qualification: pickField(item, lk, ['qualification', 'degree', 'exam', 'certificate', 'title', 'value', 'සුදුසුකම']),
+      institution: pickField(item, lk, ['institution', 'university', 'institute', 'school', 'college', 'ආයතනය']),
+      year: pickField(item, lk, ['year', 'completedYear', 'passedYear', 'වර්ෂය']),
+      gradeOrResult: pickField(item, lk, ['gradeOrResult', 'result', 'grade', 'class', 'ප්‍රතිඵලය']),
+      stream: pickField(item, lk, ['stream', 'subject', 'field', 'medium', 'විෂය']),
+    };
+  });
 }
 
 export function parseWorkplaces(raw: string): PreviousWorkplaceItem[] {
-  const { items } = safeParseJsonArray<Record<string, unknown>>(raw);
-  return items.map((item, idx) => ({
-    ...item,
-    id: String(item.id || `wp-${idx + 1}`),
-    workplace: String(item.workplace || item.office || item.station || ''),
-    designation: String(item.designation || item.post || ''),
-    fromDate: String(item.fromDate || item.from || ''),
-    toDate: String(item.toDate || item.to || ''),
-    duration: String(item.duration || ''),
-  }));
+  const { items, parseError, rawText } = safeParseJsonArray<Record<string, unknown>>(raw);
+  if (parseError && rawText) {
+    return rawText
+      .split(/\r?\n|;/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line, idx) => ({
+        id: `wp-txt-${idx + 1}`,
+        workplace: line,
+        designation: '',
+        fromDate: '',
+        toDate: '',
+        duration: '',
+      }));
+  }
+  return items.map((item, idx) => {
+    const lk = getNormalizedObjectLookup(item);
+    return {
+      ...item,
+      id: String(item.id || `wp-${idx + 1}`),
+      workplace: pickField(item, lk, ['workplace', 'office', 'station', 'department', 'ministry', 'value', 'සේවාස්ථානය']),
+      designation: pickField(item, lk, ['designation', 'post', 'position', 'title', 'තනතුර']),
+      fromDate: pickField(item, lk, ['fromDate', 'from', 'startDate', 'සිට']),
+      toDate: pickField(item, lk, ['toDate', 'to', 'endDate', 'දක්වා']),
+      duration: pickField(item, lk, ['duration', 'period', 'years', 'කාලසීමාව']),
+    };
+  });
 }
 
 export function parseFamily(raw: string): FamilyMemberItem[] {
-  const { items } = safeParseJsonArray<Record<string, unknown>>(raw);
-  return items.map((item, idx) => ({
-    ...item,
-    id: String(item.id || `fam-${idx + 1}`),
-    name: String(item.name || item.memberName || ''),
-    relationship: String(item.relationship || item.relation || ''),
-    nicOrDob: String(item.nicOrDob || item.nic || item.dob || ''),
-    occupation: String(item.occupation || item.job || ''),
-    contactNo: String(item.contactNo || item.phone || ''),
-    dependent: String(item.dependent || ''),
-  }));
+  const { items, parseError, rawText } = safeParseJsonArray<Record<string, unknown>>(raw);
+  if (parseError && rawText) {
+    return rawText
+      .split(/\r?\n|;/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line, idx) => ({
+        id: `fam-txt-${idx + 1}`,
+        name: line,
+        relationship: '',
+        nicOrDob: '',
+        occupation: '',
+        contactNo: '',
+        dependent: '',
+      }));
+  }
+  return items.map((item, idx) => {
+    const lk = getNormalizedObjectLookup(item);
+    return {
+      ...item,
+      id: String(item.id || `fam-${idx + 1}`),
+      name: pickField(item, lk, ['name', 'memberName', 'fullName', 'value', 'නම']),
+      relationship: pickField(item, lk, ['relationship', 'relation', 'type', 'ඥාතිත්වය']),
+      nicOrDob: pickField(item, lk, ['nicOrDob', 'nic', 'dob', 'dateOfBirth', 'age', 'හැඳුනුම්පත']),
+      occupation: pickField(item, lk, ['occupation', 'job', 'profession', 'school', 'රැකියාව']),
+      contactNo: pickField(item, lk, ['contactNo', 'phone', 'mobile', 'tel', 'දුරකථන']),
+      dependent: pickField(item, lk, ['dependent', 'isDependent', 'යැපෙන්නෙක්ද']),
+    };
+  });
 }
 
 /**
  * Parses Google Sheets / Excel TSV clipboard text safely, preserving quoted newlines
- * and dynamically matching headers (even if trailing duplicate headers exist).
+ * and dynamically matching headers (even if trailing duplicate headers exist or header casing differs).
  */
 export function parseTsvMatrix(tsv: string): string[][] {
   const rows: string[][] = [];
@@ -177,10 +368,6 @@ export function parseTsvMatrix(tsv: string): string[][] {
   return rows;
 }
 
-const HEADER_LOOKUP = new Map<string, StaffColumnKey>(
-  STAFF_REGISTER_HEADERS.map((h) => [h.trim().toUpperCase(), h])
-);
-
 export function parseTsvToStaffRecords(tsv: string): {
   records: StaffRecord[];
   hasHeaderRow: boolean;
@@ -193,9 +380,10 @@ export function parseTsvToStaffRecords(tsv: string): {
   }
 
   const firstRowNormalized = matrix[0].map((c) => c.trim());
-  const firstRowResolved = firstRowNormalized.map(
-    (c) => HEADER_LOOKUP.get(c.toUpperCase()) ?? (STAFF_REGISTER_HEADERS.includes(c as StaffColumnKey) ? (c as StaffColumnKey) : null)
-  );
+  const firstRowResolved = firstRowNormalized.map((c) => {
+    const resolved = resolveCanonicalHeaderKey(c);
+    return KNOWN_HEADER_SET.has(resolved) ? (resolved as StaffColumnKey) : null;
+  });
   const headerMatches = firstRowResolved.filter(Boolean).length;
   const hasHeaderRow = headerMatches >= 2;
 
@@ -213,17 +401,17 @@ export function parseTsvToStaffRecords(tsv: string): {
       const row = matrix[r];
       const rec = createEmptyStaffRecord();
       for (let c = 0; c < row.length; c++) {
-        const key = firstRowResolved[c];
+        const key = firstRowResolved[c] ?? firstRowNormalized[c];
         if (!key) continue;
         const val = String(row[c] ?? '').trim();
-        if (val !== '' || rec[key] === '') {
+        if (val !== '' || !rec[key]) {
           rec[key] = val;
         }
       }
       if (rec.NIC_NO) {
         rec.NIC_NO = normalizeNic(rec.NIC_NO);
       }
-      if (rec.STAFF_ID || rec.NIC_NO || rec.FULL_NAME || rec.FULL_NAME_ENGLISH) {
+      if (rec.STAFF_ID || rec.NIC_NO || rec.FULL_NAME || rec.FULL_NAME_ENGLISH || rec.FULL_NAME_TAMIL) {
         records.push(rec);
       }
     }
@@ -243,9 +431,8 @@ export function parseTsvToStaffRecords(tsv: string): {
       const key = STAFF_REGISTER_HEADERS[c];
       rec[key] = String(row[c] ?? '').trim();
     }
-    // If trailing duplicate columns exist (cols 45+), merge non-empty values cleanly
     if (row.length > STAFF_REGISTER_HEADERS.length) {
-      const trailingStart = 29; // LAST_INCREMENT_DATE index
+      const trailingStart = 29;
       for (let c = STAFF_REGISTER_HEADERS.length; c < row.length; c++) {
         const offset = c - STAFF_REGISTER_HEADERS.length;
         const targetIdx = trailingStart + offset;
@@ -261,7 +448,7 @@ export function parseTsvToStaffRecords(tsv: string): {
     if (rec.NIC_NO) {
       rec.NIC_NO = normalizeNic(rec.NIC_NO);
     }
-    if (rec.STAFF_ID || rec.NIC_NO || rec.FULL_NAME || rec.FULL_NAME_ENGLISH) {
+    if (rec.STAFF_ID || rec.NIC_NO || rec.FULL_NAME || rec.FULL_NAME_ENGLISH || rec.FULL_NAME_TAMIL) {
       records.push(rec);
     }
   }
@@ -322,14 +509,20 @@ export function getLocalizedField(
 export function parseDateSafe(dateStr: string | undefined): Date | null {
   const clean = String(dateStr || '').trim();
   if (!clean) return null;
-  const isoMatch = clean.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  const isoMatch = clean.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
   if (isoMatch) {
     const d = new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
     return Number.isNaN(d.getTime()) ? null : d;
   }
-  const dmyMatch = clean.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  const dmyMatch = clean.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
   if (dmyMatch) {
-    const d = new Date(Number(dmyMatch[3]), Number(dmyMatch[2]) - 1, Number(dmyMatch[1]));
+    const first = Number(dmyMatch[1]);
+    const second = Number(dmyMatch[2]);
+    const year = Number(dmyMatch[3]);
+    // Support DD/MM/YYYY (Sri Lanka standard) and fallback MM/DD/YYYY if second > 12
+    const month = second > 12 ? first : second;
+    const day = second > 12 ? second : first;
+    const d = new Date(year, month - 1, day);
     return Number.isNaN(d.getTime()) ? null : d;
   }
   const parsed = new Date(clean);
@@ -343,6 +536,22 @@ export function formatDateIso(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
+export function normalizeDateForInput(raw: string | undefined): {
+  isoDate: string;
+  isExactDateOrEmpty: boolean;
+} {
+  const clean = String(raw || '').trim();
+  if (!clean) return { isoDate: '', isExactDateOrEmpty: true };
+  if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) {
+    return { isoDate: clean, isExactDateOrEmpty: true };
+  }
+  const parsed = parseDateSafe(clean);
+  if (parsed && !/^\d{4}$/.test(clean)) {
+    return { isoDate: formatDateIso(parsed), isExactDateOrEmpty: true };
+  }
+  return { isoDate: clean, isExactDateOrEmpty: false };
+}
+
 export function computeHrAlerts(records: StaffRecord[], referenceDate = new Date()): HrAlertItem[] {
   const alerts: HrAlertItem[] = [];
   const today = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate());
@@ -351,7 +560,6 @@ export function computeHrAlerts(records: StaffRecord[], referenceDate = new Date
   for (const s of records) {
     const name = s.FULL_NAME_ENGLISH || s.FULL_NAME || s.NIC_NO;
 
-    // 1. Annual Increment Radar (LAST_INCREMENT_DATE + 1 year)
     const lastInc = parseDateSafe(s.LAST_INCREMENT_DATE);
     if (lastInc) {
       const nextInc = new Date(lastInc.getFullYear() + 1, lastInc.getMonth(), lastInc.getDate());
@@ -387,7 +595,6 @@ export function computeHrAlerts(records: StaffRecord[], referenceDate = new Date
       }
     }
 
-    // 2. Statutory Retirement Countdown (DOB + 60 years)
     const dob = parseDateSafe(s.DATE_OF_BIRTH);
     if (dob) {
       const retireDate = new Date(dob.getFullYear() + 60, dob.getMonth(), dob.getDate());
@@ -412,7 +619,6 @@ export function computeHrAlerts(records: StaffRecord[], referenceDate = new Date
       }
     }
 
-    // 3. Probation End Without Confirmation
     const probTo = parseDateSafe(s.PROBATION_TO);
     if (probTo && !s.POST_CONFIRMATION_DATE.trim()) {
       const daysDelta = Math.round((probTo.getTime() - today.getTime()) / msPerDay);
@@ -436,7 +642,6 @@ export function computeHrAlerts(records: StaffRecord[], referenceDate = new Date
       }
     }
 
-    // 4. Second Language Compliance (5 years from Appointment)
     const appDate = parseDateSafe(s.APPOINTMENT_DATE);
     if (appDate && !s.SECOND_LANGUAGE_DATE.trim()) {
       const langDue = new Date(appDate.getFullYear() + 5, appDate.getMonth(), appDate.getDate());

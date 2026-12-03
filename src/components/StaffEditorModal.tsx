@@ -13,7 +13,9 @@ import {
 import { getFieldLabel, getUi } from '../utils/i18n';
 import {
   createEmptyStaffRecord,
+  getExtraSheetColumns,
   hasRole,
+  normalizeDateForInput,
   normalizeNic,
   parseEducation,
   parseFamily,
@@ -30,7 +32,7 @@ interface StaffEditorModalProps {
   onClose: () => void;
 }
 
-type EditorTab = 'basic' | 'service' | 'trilingual' | 'career' | 'family';
+type EditorTab = 'basic' | 'service' | 'trilingual' | 'career' | 'family' | 'extra';
 
 export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
   initialRecord,
@@ -45,6 +47,9 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
   const isNew = !initialRecord;
   const [form, setForm] = useState<StaffRecord>(() =>
     initialRecord ? { ...initialRecord } : createEmptyStaffRecord()
+  );
+  const [extraKeys] = useState<string[]>(() =>
+    initialRecord ? getExtraSheetColumns(initialRecord).map((c) => c.key) : []
   );
   const [activeTab, setActiveTab] = useState<EditorTab>('basic');
   const [saving, setSaving] = useState(false);
@@ -109,20 +114,58 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
     }
   };
 
-  const renderInput = (label: string, key: StaffColumnKey, type = 'text', placeholder = '') => (
-    <div>
-      <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-        {getFieldLabel(key, lang, label)}
-      </label>
+  const renderInput = (label: string, key: StaffColumnKey, type = 'text', placeholder = '') => {
+    const rawVal = form[key] || '';
+    if (type === 'date') {
+      const { isoDate, isExactDateOrEmpty } = normalizeDateForInput(rawVal);
+      return (
+        <div>
+          <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+            {getFieldLabel(key, lang, label)}
+          </label>
+          <input
+            type={isExactDateOrEmpty ? 'date' : 'text'}
+            value={isExactDateOrEmpty ? isoDate : rawVal}
+            onChange={(e) => setField(key, e.target.value)}
+            placeholder={isExactDateOrEmpty ? '' : 'YYYY-MM-DD'}
+            className="w-full px-3 py-2 text-xs sm:text-sm glass-input rounded-xl"
+          />
+        </div>
+      );
+    }
+
+    return (
+      <div>
+        <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+          {getFieldLabel(key, lang, label)}
+        </label>
+        <input
+          type={type}
+          value={rawVal}
+          onChange={(e) => setField(key, e.target.value)}
+          placeholder={placeholder}
+          className="w-full px-3 py-2 text-xs sm:text-sm glass-input rounded-xl"
+        />
+      </div>
+    );
+  };
+
+  const renderInlineDateInput = (
+    rawVal: string,
+    onChangeVal: (val: string) => void,
+    placeholder: string
+  ) => {
+    const { isoDate, isExactDateOrEmpty } = normalizeDateForInput(rawVal);
+    return (
       <input
-        type={type}
-        value={form[key] || ''}
-        onChange={(e) => setField(key, e.target.value)}
+        type={isExactDateOrEmpty ? 'date' : 'text'}
+        value={isExactDateOrEmpty ? isoDate : rawVal}
+        onChange={(e) => onChangeVal(e.target.value)}
         placeholder={placeholder}
-        className="w-full px-3 py-2 text-xs sm:text-sm glass-input rounded-xl"
+        className="px-2.5 py-1.5 text-xs glass-input rounded-lg"
       />
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
@@ -153,7 +196,8 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
               { id: 'trilingual', label: t.tabs.trilingual },
               { id: 'career', label: t.tabs.career },
               { id: 'family', label: t.tabs.family },
-            ] as const
+              ...(extraKeys.length > 0 ? [{ id: 'extra' as const, label: t.tabs.extra }] : []),
+            ] as ReadonlyArray<{ id: EditorTab; label: string }>
           ).map((tabItem) => (
             <button
               key={tabItem.id}
@@ -176,7 +220,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
               <p className="font-medium">{error}</p>
               {/data validation/i.test(error) && (
                 <p className="text-[11px] text-red-700 dark:text-red-300">
-                  හේතුව: ඔබේ Google Sheet හි අදාළ cell එකට දමා ඇති Dropdown / Data Validation නීතිය (&quot;Reject input&quot;) මෙම අගයට ඉඩ නොදෙයි. Apps Script නව <span className="font-mono">Code.gs (v2.3)</span> deploy කරන්න, නැතහොත් Google Sheet හි Data → Data validation → &quot;Show a warning&quot; තෝරන්න.
+                  හේතුව: ඔබේ Google Sheet හි අදාළ cell එකට දමා ඇති Dropdown / Data Validation නීතිය (&quot;Reject input&quot;) මෙම අගයට ඉඩ නොදෙයි. Apps Script නව <span className="font-mono">Code.gs (v2.4)</span> deploy කරන්න, නැතහොත් Google Sheet හි Data → Data validation → &quot;Show a warning&quot; තෝරන්න.
                 </p>
               )}
             </div>
@@ -326,26 +370,24 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                       }}
                       className="px-2.5 py-1.5 text-xs glass-input rounded-lg"
                     />
-                    <input
-                      type="date"
-                      value={item.fromDate}
-                      onChange={(e) => {
+                    {renderInlineDateInput(
+                      item.fromDate,
+                      (val) => {
                         const next = [...posts];
-                        next[idx] = { ...item, fromDate: e.target.value };
+                        next[idx] = { ...item, fromDate: val };
                         setPosts(next);
-                      }}
-                      className="px-2.5 py-1.5 text-xs glass-input rounded-lg"
-                    />
-                    <input
-                      type="date"
-                      value={item.toDate}
-                      onChange={(e) => {
+                      },
+                      'From Date'
+                    )}
+                    {renderInlineDateInput(
+                      item.toDate,
+                      (val) => {
                         const next = [...posts];
-                        next[idx] = { ...item, toDate: e.target.value };
+                        next[idx] = { ...item, toDate: val };
                         setPosts(next);
-                      }}
-                      className="px-2.5 py-1.5 text-xs glass-input rounded-lg"
-                    />
+                      },
+                      'To Date'
+                    )}
                     <div className="flex items-center gap-1">
                       <input
                         placeholder="Remarks"
@@ -494,26 +536,24 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                       }}
                       className="px-2.5 py-1.5 text-xs glass-input rounded-lg"
                     />
-                    <input
-                      type="date"
-                      value={item.fromDate}
-                      onChange={(e) => {
+                    {renderInlineDateInput(
+                      item.fromDate,
+                      (val) => {
                         const next = [...workplaces];
-                        next[idx] = { ...item, fromDate: e.target.value };
+                        next[idx] = { ...item, fromDate: val };
                         setWorkplaces(next);
-                      }}
-                      className="px-2.5 py-1.5 text-xs glass-input rounded-lg"
-                    />
-                    <input
-                      type="date"
-                      value={item.toDate}
-                      onChange={(e) => {
+                      },
+                      'From Date'
+                    )}
+                    {renderInlineDateInput(
+                      item.toDate,
+                      (val) => {
                         const next = [...workplaces];
-                        next[idx] = { ...item, toDate: e.target.value };
+                        next[idx] = { ...item, toDate: val };
                         setWorkplaces(next);
-                      }}
-                      className="px-2.5 py-1.5 text-xs glass-input rounded-lg"
-                    />
+                      },
+                      'To Date'
+                    )}
                     <div className="flex items-center gap-1">
                       <input
                         placeholder="Duration"
@@ -634,6 +674,24 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {activeTab === 'extra' && extraKeys.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {extraKeys.map((colKey) => (
+                <div key={colKey}>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1 break-words">
+                    {colKey}
+                  </label>
+                  <input
+                    type="text"
+                    value={form[colKey] || ''}
+                    onChange={(e) => setForm((prev) => ({ ...prev, [colKey]: e.target.value }))}
+                    className="w-full px-3 py-2 text-xs sm:text-sm glass-input rounded-xl"
+                  />
                 </div>
               ))}
             </div>
