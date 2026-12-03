@@ -41,7 +41,7 @@ function doGet(e) {
   return jsonOut_({
     ok: true,
     service: 'Matara DS PFMS',
-    version: '2.2',
+    version: '2.3',
     initialized: config.initialized,
     staffCount: rowCount
   });
@@ -59,7 +59,7 @@ function doPost(e) {
       const staffSheet = getStaffSheet_(ss);
       return jsonOut_({
         ok: true,
-        version: '2.2',
+        version: '2.3',
         initialized: config.initialized,
         totalStaffCount: staffSheet ? Math.max(0, staffSheet.getLastRow() - 1) : 0
       });
@@ -334,6 +334,47 @@ function ensureStaffSheetHeaders_(sheet) {
   }
 }
 
+function relaxStrictValidationOnRange_(range) {
+  const rules = range.getDataValidations();
+  var changed = false;
+  for (var r = 0; r < rules.length; r++) {
+    for (var c = 0; c < rules[r].length; c++) {
+      var rule = rules[r][c];
+      if (rule && !rule.getAllowInvalid()) {
+        rules[r][c] = rule.copy().setAllowInvalid(true).build();
+        changed = true;
+      }
+    }
+  }
+  if (changed) {
+    range.setDataValidations(rules);
+  }
+}
+
+function setRangeValuesValidationSafe_(range, values2d) {
+  try {
+    range.setValues(values2d);
+  } catch (err) {
+    if (/data validation/i.test(String(err && err.message ? err.message : err))) {
+      relaxStrictValidationOnRange_(range);
+      range.setValues(values2d);
+    } else {
+      throw err;
+    }
+  }
+}
+
+function updateChangedCellsSafe_(sheet, rowNum, existingDisplayRow, updatedRow) {
+  const numCols = updatedRow.length;
+  for (var c = 0; c < numCols; c++) {
+    const prevVal = String(existingDisplayRow[c] || '');
+    const nextVal = updatedRow[c] !== undefined && updatedRow[c] !== null ? String(updatedRow[c]) : '';
+    if (prevVal === nextVal) continue;
+    const cell = sheet.getRange(rowNum, c + 1);
+    setRangeValuesValidationSafe_(cell, [[nextVal]]);
+  }
+}
+
 function handleUpsertStaff_(ss, authRec, record) {
   if (!record || typeof record !== 'object') {
     return { ok: false, error: 'INVALID_RECORD', message: 'Missing staff record.' };
@@ -389,13 +430,14 @@ function handleUpsertStaff_(ss, authRec, record) {
       if (!canManageDesignation_(authRec, existingDesig)) {
         return { ok: false, error: 'FORBIDDEN', message: 'Cannot edit an officer outside your assigned designations.' };
       }
-      const existingRow = sheet.getRange(targetRowNum, 1, 1, headerInfo.headers.length).getValues()[0];
-      const updatedRow = applyRecordToRow_(existingRow, headerInfo.headers, record);
-      sheet.getRange(targetRowNum, 1, 1, headerInfo.headers.length).setValues([updatedRow]);
+      const existingDisplayRow = data[targetRowNum - 1];
+      const updatedRow = applyRecordToRow_(existingDisplayRow, headerInfo.headers, record);
+      updateChangedCellsSafe_(sheet, targetRowNum, existingDisplayRow, updatedRow);
     } else {
       const emptyRow = new Array(headerInfo.headers.length).fill('');
       const newRow = applyRecordToRow_(emptyRow, headerInfo.headers, record);
-      sheet.appendRow(newRow);
+      const nextRowNum = Math.max(2, sheet.getLastRow() + 1);
+      setRangeValuesValidationSafe_(sheet.getRange(nextRowNum, 1, 1, headerInfo.headers.length), [newRow]);
     }
 
     appendAudit_(ss, authRec.nicNo, authRec.nicNo, targetRowNum === -1 ? 'CREATE_STAFF' : 'UPDATE_STAFF', nic || staffId, 'Saved record for ' + (record.FULL_NAME_ENGLISH || record.FULL_NAME || nic || staffId));
@@ -487,9 +529,10 @@ function handleBulkImport_(ss, authRec, records) {
           skipReasons.push('Row ' + (i + 1) + ': Existing designation "' + existingDesig + '" outside your scope.');
           continue;
         }
-        const updatedRow = applyRecordToRow_(rawValues[matchedIdx], headerInfo.headers, rec);
+        const updatedRow = applyRecordToRow_(displayValues[matchedIdx], headerInfo.headers, rec);
+        updateChangedCellsSafe_(sheet, matchedIdx + 1, displayValues[matchedIdx], updatedRow);
+        displayValues[matchedIdx] = updatedRow;
         rawValues[matchedIdx] = updatedRow;
-        sheet.getRange(matchedIdx + 1, 1, 1, numCols).setValues([updatedRow]);
         imported++;
       } else {
         const emptyRow = new Array(numCols).fill('');
@@ -504,8 +547,8 @@ function handleBulkImport_(ss, authRec, records) {
     }
 
     if (rowsToAppend.length > 0) {
-      const startRow = sheet.getLastRow() + 1;
-      sheet.getRange(startRow, 1, rowsToAppend.length, numCols).setValues(rowsToAppend);
+      const startRow = Math.max(2, sheet.getLastRow() + 1);
+      setRangeValuesValidationSafe_(sheet.getRange(startRow, 1, rowsToAppend.length, numCols), rowsToAppend);
     }
 
     appendAudit_(ss, authRec.nicNo, authRec.nicNo, 'BULK_IMPORT', '', 'Imported ' + imported + ' rows, skipped ' + skipped + ' into ' + sheet.getName());
@@ -695,6 +738,7 @@ function handleAssignRoles_(ss, authRec, req) {
   upsertAuthRecord_(ss, existing);
 
   appendAudit_(ss, authRec.nicNo, authRec.nicNo, 'ASSIGN_ROLES', targetNic, 'Roles: ' + newRoles.join(',') + ' | Designations: ' + assignedDesignations.join(','));
+  SpreadsheetApp.flush();
   return { ok: true };
 }
 
@@ -737,6 +781,7 @@ function handleTransferSystemAdmin_(ss, authRec, req) {
   }
 
   appendAudit_(ss, authRec.nicNo, authRec.nicNo, 'TRANSFER_SYSTEM_ADMIN', targetNic, 'System Admin authority transferred; outgoing admin set to normal officer.');
+  SpreadsheetApp.flush();
   return { ok: true, demotedSelf: isSysAdmin && !isSuper };
 }
 
@@ -768,6 +813,7 @@ function handleChangePassword_(ss, authRec, req) {
   upsertAuthRecord_(ss, authRec);
 
   appendAudit_(ss, authRec.nicNo, authRec.nicNo, 'CHANGE_PASSWORD', authRec.nicNo, 'Account updated password.');
+  SpreadsheetApp.flush();
   return { ok: true };
 }
 
@@ -804,6 +850,7 @@ function handleResetPassword_(ss, authRec, req) {
   upsertAuthRecord_(ss, targetAuth);
 
   appendAudit_(ss, authRec.nicNo, authRec.nicNo, 'RESET_PASSWORD', targetNic, 'Password reset to Common Password.');
+  SpreadsheetApp.flush();
   return { ok: true };
 }
 
@@ -827,6 +874,7 @@ function handleUpdateCommonPassword_(ss, authRec, req) {
     if (data[r][0] === 'COMMON_PASS_SALT') configSheet.getRange(r + 1, 2).setValue(salt);
   }
   appendAudit_(ss, authRec.nicNo, authRec.nicNo, 'UPDATE_COMMON_PASSWORD', '', 'Updated office Common Password.');
+  SpreadsheetApp.flush();
   return { ok: true };
 }
 

@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { KeyRound, ShieldAlert, X } from 'lucide-react';
 import { pfmsApi } from '../services/apiClient';
-import { AuthSession } from '../types/staff';
+import { AuthSession, TrilingualLang } from '../types/staff';
+import { getUi } from '../utils/i18n';
 
 interface ChangePasswordModalProps {
   session: AuthSession;
+  lang: TrilingualLang;
   forced: boolean;
   onSuccess: () => void;
   onClose?: () => void;
@@ -12,10 +14,13 @@ interface ChangePasswordModalProps {
 
 export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
   session,
+  lang,
   forced,
   onSuccess,
   onClose,
 }) => {
+  const ui = getUi(lang);
+  const t = ui.changePass;
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -55,13 +60,14 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
           <div className="flex items-center gap-2.5">
             <KeyRound className="w-5 h-5 text-teal-900" />
             <h3 className="text-base font-semibold text-slate-900">
-              {forced ? 'පළමු පිවිසුම: මුරපදය යාවත්කාලීන කරන්න' : 'මුරපදය වෙනස් කරන්න · Update Password'}
+              {forced ? t.forcedTitle : t.normalTitle}
             </h3>
           </div>
           {!forced && onClose && (
             <button
               type="button"
               onClick={onClose}
+              aria-label={ui.common.close}
               className="p-1 text-slate-400 hover:text-slate-700 rounded-lg"
             >
               <X className="w-4 h-4" />
@@ -73,9 +79,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
           {forced && (
             <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2.5 text-xs text-amber-900">
               <ShieldAlert className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-              <span>
-                ඔබ ආයතනයේ Common Password මගින් පිවිස ඇත. ආරක්ෂාව සඳහා ඔබේ පෞද්ගලික මුරපදයක් සකසා ඉදිරියට යන්න.
-              </span>
+              <span>{t.forcedBanner}</span>
             </div>
           )}
 
@@ -87,7 +91,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              වත්මන් / Common මුරපදය · Current Password
+              {t.currentPassLabel}
             </label>
             <input
               type="password"
@@ -100,7 +104,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              නව පෞද්ගලික මුරපදය · New Password (min 6 chars)
+              {t.newPassLabel}
             </label>
             <input
               type="password"
@@ -113,7 +117,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              නව මුරපදය තහවුරු කරන්න · Confirm New Password
+              {t.confirmPassLabel}
             </label>
             <input
               type="password"
@@ -131,7 +135,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 onClick={onClose}
                 className="px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-900"
               >
-                Cancel
+                {ui.common.cancel}
               </button>
             )}
             <button
@@ -139,7 +143,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
               disabled={loading}
               className="px-4 py-2 text-xs font-semibold text-white bg-teal-900 rounded-lg hover:bg-teal-800 transition-colors"
             >
-              {loading ? 'Updating...' : 'Save New Password'}
+              {loading ? t.savingBtn : t.saveBtn}
             </button>
           </div>
         </form>

@@ -1,17 +1,21 @@
 import React, { useMemo, useState } from 'react';
 import { BellRing, CalendarClock, Check, CheckCircle2, Copy } from 'lucide-react';
-import { HrAlertCategory, StaffRecord } from '../types/staff';
+import { HrAlertCategory, StaffRecord, TrilingualLang } from '../types/staff';
+import { getUi } from '../utils/i18n';
 import { computeHrAlerts } from '../utils/staffHelpers';
 
 interface HrAlertsViewProps {
   staffList: StaffRecord[];
+  lang: TrilingualLang;
   onOpenStaffByNic: (nicNo: string) => void;
 }
 
 export const HrAlertsView: React.FC<HrAlertsViewProps> = ({
   staffList,
+  lang,
   onOpenStaffByNic,
 }) => {
+  const t = getUi(lang).hrAlerts;
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | HrAlertCategory>('ALL');
   const [copiedDigest, setCopiedDigest] = useState(false);
 
@@ -44,19 +48,15 @@ export const HrAlertsView: React.FC<HrAlertsViewProps> = ({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900">
-            ස්මාර්ට් මානව සම්පත් ඇඟවීම් · Smart HR Milestone Radar
-          </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Automatic tracking of annual increments, statutory age-60 retirements, probation confirmations, and second-language compliance.
-          </p>
+          <h2 className="text-lg font-semibold text-slate-900">{t.title}</h2>
+          <p className="text-xs text-slate-500 mt-0.5">{t.subtitle}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-3 text-xs font-mono tabular-nums">
-            <span className="text-red-700 font-semibold">{overdueCount} Overdue</span>
+            <span className="text-red-700 font-semibold">{overdueCount} {t.overdue}</span>
             <span className="text-slate-300" aria-hidden="true">·</span>
-            <span className="text-amber-700 font-semibold">{upcomingCount} Due Soon</span>
+            <span className="text-amber-700 font-semibold">{upcomingCount} {t.dueSoon}</span>
           </div>
           {filtered.length > 0 && (
             <button
@@ -65,7 +65,7 @@ export const HrAlertsView: React.FC<HrAlertsViewProps> = ({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 whitespace-nowrap shrink-0"
             >
               {copiedDigest ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
-              {copiedDigest ? 'Copied Digest' : 'Copy WhatsApp / Email Digest'}
+              {copiedDigest ? t.copiedDigest : t.copyDigest}
             </button>
           )}
         </div>
@@ -76,11 +76,11 @@ export const HrAlertsView: React.FC<HrAlertsViewProps> = ({
         <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg w-fit">
           {(
             [
-              { id: 'ALL', label: 'All Alerts' },
-              { id: 'increment', label: 'Increments' },
-              { id: 'retirement', label: 'Retirements' },
-              { id: 'probation', label: 'Probation' },
-              { id: 'second_language', label: '2nd Language' },
+              { id: 'ALL', label: t.tabs.ALL },
+              { id: 'increment', label: t.tabs.increment },
+              { id: 'retirement', label: t.tabs.retirement },
+              { id: 'probation', label: t.tabs.probation },
+              { id: 'second_language', label: t.tabs.second_language },
             ] as const
           ).map((tab) => (
             <button
@@ -97,31 +97,25 @@ export const HrAlertsView: React.FC<HrAlertsViewProps> = ({
             </button>
           ))}
         </div>
-        <span className="text-xs text-slate-500">
-          Auto-Email Weekly Trigger ready in <span className="font-mono">Code.gs → sendWeeklyHrDigest()</span>
-        </span>
+        <span className="text-xs text-slate-500">{t.triggerHint}</span>
       </div>
 
       {filtered.length === 0 ? (
         <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-2">
           <CheckCircle2 className="w-8 h-8 text-emerald-700 mx-auto" />
-          <p className="text-sm font-medium text-slate-800">
-            No pending HR milestone alerts in this category.
-          </p>
-          <p className="text-xs text-slate-500">
-            All increment, probation, and compliance dates within your scope are up to date.
-          </p>
+          <p className="text-sm font-medium text-slate-800">{t.noAlertsTitle}</p>
+          <p className="text-xs text-slate-500">{t.noAlertsDesc}</p>
         </div>
       ) : (
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
-                <th className="py-3 px-4 font-semibold">Status &amp; Milestone</th>
-                <th className="py-3 px-4 font-semibold">Officer</th>
-                <th className="py-3 px-4 font-semibold">Due Date</th>
-                <th className="py-3 px-4 font-semibold">Details</th>
-                <th className="py-3 px-4 font-semibold text-right">Action</th>
+                <th className="py-3 px-4 font-semibold">{t.cols[0]}</th>
+                <th className="py-3 px-4 font-semibold">{t.cols[1]}</th>
+                <th className="py-3 px-4 font-semibold">{t.cols[2]}</th>
+                <th className="py-3 px-4 font-semibold">{t.cols[3]}</th>
+                <th className="py-3 px-4 font-semibold text-right">{t.cols[4]}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -163,7 +157,7 @@ export const HrAlertsView: React.FC<HrAlertsViewProps> = ({
                       onClick={() => onOpenStaffByNic(al.nicNo)}
                       className="px-3 py-1.5 text-xs font-medium text-teal-900 bg-teal-50 hover:bg-teal-100 rounded-md whitespace-nowrap shrink-0"
                     >
-                      Open File
+                      {t.openFileBtn}
                     </button>
                   </td>
                 </tr>

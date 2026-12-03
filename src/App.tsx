@@ -34,6 +34,7 @@ import {
   SystemStatusInfo,
   TrilingualLang,
 } from './types/staff';
+import { getUi } from './utils/i18n';
 import {
   canViewStaffDirectory,
   formatRoleLabel,
@@ -185,6 +186,7 @@ export default function App() {
     );
   }
 
+  const ui = getUi(lang);
   const user = session.user;
   const isSuperAdmin = hasRole(user, 'SUPER_ADMIN');
   const isSysAdmin = hasRole(user, 'SYSTEM_ADMIN');
@@ -199,50 +201,50 @@ export default function App() {
   }> = [
     {
       id: 'my_profile',
-      label: 'My Personal File',
+      label: ui.nav.my_profile,
       icon: UserCheck,
       visible: true,
     },
     {
       id: 'registry',
-      label: 'Staff Registry',
+      label: ui.nav.registry,
       icon: Users,
       visible: canViewAll,
     },
     {
       id: 'hr_alerts',
-      label: 'Smart HR Alerts',
+      label: ui.nav.hr_alerts,
       icon: Bell,
       visible: true,
     },
     {
       id: 'tsv_sync',
-      label: 'Sheets Copy-Paste',
+      label: ui.nav.tsv_sync,
       icon: ClipboardPaste,
       visible: isSuperAdmin || isSysAdmin || isSubjectOfficer,
     },
     {
       id: 'role_admin',
-      label: 'Roles & Transfer',
+      label: ui.nav.role_admin,
       icon: ShieldAlert,
       visible: isSuperAdmin || isSysAdmin,
     },
     {
       id: 'deploy_ideas',
-      label: 'GAS & Cloud Setup',
+      label: ui.nav.deploy_ideas,
       icon: CloudCog,
       visible: isSuperAdmin || isSysAdmin,
     },
     {
       id: 'super_vault',
-      label: 'Super Admin Console',
+      label: ui.nav.super_vault,
       icon: FileText,
       visible: isSuperAdmin,
     },
   ];
 
   const activeNav = navItems.filter((n) => n.visible);
-  const currentTabTitle = activeNav.find((n) => n.id === activeTab)?.label || 'Workspace';
+  const currentTabTitle = activeNav.find((n) => n.id === activeTab)?.label || ui.common.workspace;
 
   return (
     <div className="min-h-screen bg-slate-50 flex">
@@ -253,9 +255,9 @@ export default function App() {
             <Building2 className="w-4 h-4 text-white" />
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-slate-900 truncate">Matara DS · PFMS</p>
+            <p className="text-xs font-semibold text-slate-900 truncate">{ui.appTitle}</p>
             <p className="text-[11px] text-slate-500 truncate">
-              {session.mode === 'gas' ? 'Google Sheets Live' : 'Sandbox Preview'}
+              {session.mode === 'gas' ? ui.liveGoogleSheets : ui.sandboxPreview}
             </p>
           </div>
         </div>
@@ -288,11 +290,11 @@ export default function App() {
         <div className="p-4 border-t border-slate-200 space-y-3">
           <div>
             <p className="text-xs font-semibold text-slate-900 truncate">
-              {user.fullNameEnglish || user.fullName}
+              {lang === 'en' ? user.fullNameEnglish || user.fullName : user.fullName || user.fullNameEnglish}
             </p>
             <p className="text-[11px] font-mono text-slate-500 truncate">{user.nicNo}</p>
             <p className="text-[11px] text-teal-900 mt-0.5 truncate">
-              {user.roles.map((r) => formatRoleLabel(r).en).join(' · ')}
+              {user.roles.map((r) => formatRoleLabel(r)[lang]).join(' · ')}
             </p>
           </div>
 
@@ -303,7 +305,7 @@ export default function App() {
               className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md whitespace-nowrap"
             >
               <KeyRound className="w-3.5 h-3.5" />
-              Password
+              {ui.common.password}
             </button>
             <button
               type="button"
@@ -311,7 +313,7 @@ export default function App() {
               className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 rounded-md whitespace-nowrap"
             >
               <LogOut className="w-3.5 h-3.5" />
-              Exit
+              {ui.common.exit}
             </button>
           </div>
         </div>
@@ -326,7 +328,7 @@ export default function App() {
           />
           <div className="relative w-64 max-w-[80vw] bg-white h-full flex flex-col border-r border-slate-200 z-10">
             <div className="h-14 px-4 border-b border-slate-200 flex items-center justify-between">
-              <span className="text-sm font-semibold text-slate-900">Matara DS · PFMS</span>
+              <span className="text-sm font-semibold text-slate-900">{ui.appTitle}</span>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
@@ -367,14 +369,14 @@ export default function App() {
                 }}
                 className="text-xs font-medium text-slate-700"
               >
-                Change Password
+                {ui.common.changePassword}
               </button>
               <button
                 type="button"
                 onClick={handleSignOut}
                 className="text-xs font-medium text-red-700"
               >
-                Sign Out
+                {ui.common.signOut}
               </button>
             </div>
           </div>
@@ -389,15 +391,15 @@ export default function App() {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              aria-label="Open navigation"
+              aria-label={ui.common.openMenu}
               className="lg:hidden p-1.5 text-slate-600 hover:text-slate-900 rounded-md"
             >
               <Menu className="w-5 h-5" />
             </button>
             <span className="text-sm font-semibold text-slate-900 truncate whitespace-nowrap">
               {selectedStaff
-                ? `${currentTabTitle} / ${selectedStaff.FULL_NAME_ENGLISH || selectedStaff.NIC_NO}`
-                : `Matara DS / ${currentTabTitle}`}
+                ? `${currentTabTitle} / ${lang === 'en' ? selectedStaff.FULL_NAME_ENGLISH || selectedStaff.NIC_NO : selectedStaff.FULL_NAME || selectedStaff.FULL_NAME_ENGLISH || selectedStaff.NIC_NO}`
+                : `${ui.appTitle.split('·')[0].trim()} / ${currentTabTitle}`}
             </span>
           </div>
 
@@ -446,7 +448,7 @@ export default function App() {
                   {user.fullName} ({user.nicNo})
                 </h2>
                 <p className="text-xs text-slate-600">
-                  Your login account is active with roles: {user.roles.map((r) => formatRoleLabel(r).en).join(', ')}. No matching staff register row was found for NIC <span className="font-mono">{user.nicNo}</span> in the <span className="font-mono">staff Registar</span> tab yet.
+                  {ui.noProfileFoundDesc} ({user.roles.map((r) => formatRoleLabel(r)[lang]).join(', ')})
                 </p>
               </div>
             )
@@ -481,6 +483,7 @@ export default function App() {
           {activeTab === 'hr_alerts' && (
             <HrAlertsView
               staffList={staffList}
+              lang={lang}
               onOpenStaffByNic={handleOpenStaffByNic}
             />
           )}
@@ -489,6 +492,7 @@ export default function App() {
             <TsvSyncView
               session={session}
               staffList={staffList}
+              lang={lang}
               onRefreshStaff={() => loadStaffRecords(session)}
               onViewRegistry={() => {
                 setSelectedStaff(null);
@@ -501,6 +505,7 @@ export default function App() {
             <RoleManagementView
               session={session}
               staffList={staffList}
+              lang={lang}
               onSelfDemoted={handleSelfDemoted}
             />
           )}
@@ -508,6 +513,7 @@ export default function App() {
           {activeTab === 'deploy_ideas' && (
             <DeploymentAndIdeasView
               session={session}
+              lang={lang}
               onReconnect={async () => {
                 await refreshStatus();
                 handleSignOut();
@@ -518,28 +524,28 @@ export default function App() {
           {activeTab === 'super_vault' && isSuperAdmin && (
             <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
               <h2 className="text-base font-semibold text-slate-900">
-                Hidden Super Admin Governance Console
+                {ui.superVault.title}
               </h2>
               <p className="text-xs text-slate-600 leading-relaxed">
-                This Super Admin account is completely hidden from System Admins, Administrative Officers, and audit queries. Use this console to inspect total records ({staffList.length}), oversee System Admin handovers via the Roles &amp; Transfer tab, or audit Google Apps Script deployment integrity.
+                {ui.superVault.desc}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
                 <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
-                  <p className="text-xs text-slate-500">Total Staff Files</p>
+                  <p className="text-xs text-slate-500">{ui.superVault.totalFiles}</p>
                   <p className="text-xl font-mono font-semibold tabular-nums text-slate-900 mt-1">
                     {staffList.length}
                   </p>
                 </div>
                 <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
-                  <p className="text-xs text-slate-500">Backend Mode</p>
+                  <p className="text-xs text-slate-500">{ui.superVault.backendMode}</p>
                   <p className="text-xl font-semibold text-teal-900 mt-1">
-                    {session.mode === 'gas' ? 'Live Google Sheets' : 'Local Sandbox'}
+                    {session.mode === 'gas' ? ui.liveGoogleSheets : ui.sandboxPreview}
                   </p>
                 </div>
                 <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
-                  <p className="text-xs text-slate-500">Visibility Shield</p>
+                  <p className="text-xs text-slate-500">{ui.superVault.visibilityShield}</p>
                   <p className="text-xl font-semibold text-slate-900 mt-1">
-                    Hidden from SysAdmin
+                    {ui.superVault.hiddenValue}
                   </p>
                 </div>
               </div>
@@ -553,6 +559,7 @@ export default function App() {
         <StaffEditorModal
           initialRecord={editingStaff}
           currentUser={user}
+          lang={lang}
           availableDesignations={availableDesignations}
           onSave={handleSaveStaff}
           onClose={() => setEditingStaff(undefined)}
@@ -563,6 +570,7 @@ export default function App() {
       {(user.mustChangePassword || showChangePass) && (
         <ChangePasswordModal
           session={session}
+          lang={lang}
           forced={user.mustChangePassword}
           onSuccess={() => {
             setSession({

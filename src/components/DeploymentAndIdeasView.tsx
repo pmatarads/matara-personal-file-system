@@ -6,17 +6,22 @@ import {
   isValidGasUrl,
   setConfiguredGasUrl,
 } from '../services/apiClient';
-import { AuthSession } from '../types/staff';
+import { AuthSession, TrilingualLang } from '../types/staff';
+import { getUi } from '../utils/i18n';
 
 interface DeploymentAndIdeasViewProps {
   session: AuthSession;
+  lang: TrilingualLang;
   onReconnect: () => Promise<void>;
 }
 
 export const DeploymentAndIdeasView: React.FC<DeploymentAndIdeasViewProps> = ({
   session,
+  lang,
   onReconnect,
 }) => {
+  const ui = getUi(lang);
+  const t = ui.deploy;
   const [gasUrl, setGasUrl] = useState(getConfiguredGasUrl());
   const [copiedCode, setCopiedCode] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
@@ -70,12 +75,8 @@ export const DeploymentAndIdeasView: React.FC<DeploymentAndIdeasViewProps> = ({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold text-slate-900">
-          Cloudflare Pages + Google Apps Script සැකසුම සහ නවීන අදහස්
-        </h2>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Zero-Node serverless architecture connecting Cloudflare Pages directly to your Google Sheet &amp; Apps Script.
-        </p>
+        <h2 className="text-lg font-semibold text-slate-900">{t.title}</h2>
+        <p className="text-xs text-slate-500 mt-0.5">{t.subtitle}</p>
       </div>
 
       {/* GAS URL Connector */}
@@ -83,10 +84,10 @@ export const DeploymentAndIdeasView: React.FC<DeploymentAndIdeasViewProps> = ({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
             <Link2 className="w-4 h-4 text-teal-900" />
-            <span>Live Google Apps Script Web App Connection</span>
+            <span>{t.connectionTitle}</span>
           </div>
           <span className="text-xs font-mono text-slate-500">
-            Active Mode: {session.mode === 'gas' ? 'Live GAS' : 'Sandbox Preview'}
+            {t.activeMode} {session.mode === 'gas' ? ui.liveGoogleSheets : ui.sandboxPreview}
           </span>
         </div>
 
@@ -102,7 +103,7 @@ export const DeploymentAndIdeasView: React.FC<DeploymentAndIdeasViewProps> = ({
             type="submit"
             className="px-4 py-2 text-xs font-semibold text-white bg-teal-900 rounded-lg hover:bg-teal-800 whitespace-nowrap shrink-0"
           >
-            Save &amp; Connect
+            {t.saveConnectBtn}
           </button>
         </div>
 
@@ -113,7 +114,7 @@ export const DeploymentAndIdeasView: React.FC<DeploymentAndIdeasViewProps> = ({
       <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
         <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
           <Cloud className="w-4 h-4 text-teal-900" />
-          <span>Step-by-Step Deployment Guide (Node Server නොමැතිව)</span>
+          <span>{t.guideTitle}</span>
         </div>
 
         <ol className="list-decimal list-inside space-y-2 text-xs text-slate-700 leading-relaxed">
@@ -140,7 +141,7 @@ export const DeploymentAndIdeasView: React.FC<DeploymentAndIdeasViewProps> = ({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg"
             >
               {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
-              {copiedCode ? 'Copied Code.gs' : 'Copy Code.gs'}
+              {copiedCode ? t.copiedCodeBtn : t.copyCodeBtn}
             </button>
           </div>
           <pre className="p-4 bg-slate-900 text-slate-100 rounded-lg text-[11px] font-mono overflow-x-auto max-h-80 leading-relaxed">
@@ -153,7 +154,7 @@ export const DeploymentAndIdeasView: React.FC<DeploymentAndIdeasViewProps> = ({
       <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
         <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
           <Lightbulb className="w-4 h-4 text-amber-700" />
-          <span>මාතර ප්‍රාදේශීය ලේකම් කාර්යාලයට ගැලපෙන නව යුගයේ අදහස් · Smart Modernization Ideas</span>
+          <span>{t.ideasTitle}</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

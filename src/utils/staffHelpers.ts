@@ -500,19 +500,19 @@ export function canPrintAllStaff(user: UserAccount | null | undefined): boolean 
   );
 }
 
-export function formatRoleLabel(role: RoleType): { si: string; en: string } {
+export function formatRoleLabel(role: RoleType): Record<TrilingualLang, string> {
   switch (role) {
     case 'SUPER_ADMIN':
-      return { si: 'සුපිරි පරිපාලක', en: 'Super Admin' };
+      return { si: 'සුපිරි පරිපාලක', ta: 'சூப்பர் நிர்வாகி', en: 'Super Admin' };
     case 'SYSTEM_ADMIN':
-      return { si: 'පද්ධති පරිපාලක', en: 'System Admin' };
+      return { si: 'පද්ධති පරිපාලක', ta: 'கணினி நிர்வாகி', en: 'System Admin' };
     case 'ADMIN_VIEWER':
-      return { si: 'පරිපාලන නිලධාරී', en: 'Administrative Officer' };
+      return { si: 'පරිපාලන නිලධාරී', ta: 'நிர்வாக அதிகாரி', en: 'Administrative Officer' };
     case 'SUBJECT_OFFICER':
-      return { si: 'විෂය නිලධාරී', en: 'Subject Officer' };
+      return { si: 'විෂය නිලධාරී', ta: 'விடய உத்தியோகத்தர்', en: 'Subject Officer' };
     case 'OFFICER':
     default:
-      return { si: 'කාර්යාල නිලධාරී', en: 'Office Officer' };
+      return { si: 'කාර්යාල නිලධාරී', ta: 'அலுவலக உத்தியோகத்தர்', en: 'Office Officer' };
   }
 }
 

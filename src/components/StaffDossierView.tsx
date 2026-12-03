@@ -21,6 +21,7 @@ import {
   TrilingualLang,
   UserAccount,
 } from '../types/staff';
+import { getUi } from '../utils/i18n';
 import {
   canEditStaffRecord,
   computeHrAlerts,
@@ -54,6 +55,8 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
   onEdit,
   onBack,
 }) => {
+  const ui = getUi(lang);
+  const t = ui.dossier;
   const [copiedRow, setCopiedRow] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [docs, setDocs] = useState<StaffDocumentLink[]>([]);
@@ -139,20 +142,20 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
   const localizedRemarks = getLocalizedField(staff, lang, 'REMARKS');
 
   const milestones = [
-    { label: 'Date of Birth · උපන් දිනය', date: staff.DATE_OF_BIRTH },
-    { label: 'First Appointment · පත්වීම් දිනය', date: staff.APPOINTMENT_DATE },
-    { label: 'Joined Matara DS · කාර්යාලයට එක්වූ දිනය', date: staff.OFFICE_JOIN_DATE },
-    { label: 'Probation Period · පරිවාස කාලය', date: staff.PROBATION_FROM ? `${staff.PROBATION_FROM} → ${staff.PROBATION_TO || 'Ongoing'}` : '' },
-    { label: 'Post Confirmation · ස්ථිර කිරීම', date: staff.POST_CONFIRMATION_DATE },
-    { label: 'Grade III Appointment', date: staff.GRADE_III_APPOINTMENT_DATE },
-    { label: 'Grade III EB Pass', date: staff.GRADE_III_EB_PASS_DATE },
-    { label: 'Second Language · දෙවන භාෂාව', date: staff.SECOND_LANGUAGE_DATE },
-    { label: 'Grade II Appointment', date: staff.GRADE_II_APPOINTMENT_DATE },
-    { label: 'Grade II EB Pass', date: staff.GRADE_II_EB_PASS_DATE },
-    { label: 'Grade I Appointment', date: staff.GRADE_I_APPOINTMENT_DATE },
-    { label: 'Grade I EB Pass', date: staff.GRADE_I_EB_PASS_DATE },
-    { label: 'Supra Grade Appointment', date: staff.SUPRA_GRADE_APPOINTMENT_DATE },
-    { label: 'Last Increment · අවසන් වැටුප් වර්ධකය', date: staff.LAST_INCREMENT_DATE },
+    { label: t.milestoneLabels.dob, date: staff.DATE_OF_BIRTH },
+    { label: t.milestoneLabels.firstApp, date: staff.APPOINTMENT_DATE },
+    { label: t.milestoneLabels.joinedOffice, date: staff.OFFICE_JOIN_DATE },
+    { label: t.milestoneLabels.probation, date: staff.PROBATION_FROM ? `${staff.PROBATION_FROM} → ${staff.PROBATION_TO || '—'}` : '' },
+    { label: t.milestoneLabels.confirmation, date: staff.POST_CONFIRMATION_DATE },
+    { label: t.milestoneLabels.grade3App, date: staff.GRADE_III_APPOINTMENT_DATE },
+    { label: t.milestoneLabels.grade3Eb, date: staff.GRADE_III_EB_PASS_DATE },
+    { label: t.milestoneLabels.secondLang, date: staff.SECOND_LANGUAGE_DATE },
+    { label: t.milestoneLabels.grade2App, date: staff.GRADE_II_APPOINTMENT_DATE },
+    { label: t.milestoneLabels.grade2Eb, date: staff.GRADE_II_EB_PASS_DATE },
+    { label: t.milestoneLabels.grade1App, date: staff.GRADE_I_APPOINTMENT_DATE },
+    { label: t.milestoneLabels.grade1Eb, date: staff.GRADE_I_EB_PASS_DATE },
+    { label: t.milestoneLabels.supraApp, date: staff.SUPRA_GRADE_APPOINTMENT_DATE },
+    { label: t.milestoneLabels.lastInc, date: staff.LAST_INCREMENT_DATE },
   ];
 
   return (
@@ -167,7 +170,7 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 whitespace-nowrap shrink-0"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              Back to Registry
+              {t.backToRegistry}
             </button>
           )}
           <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
@@ -195,7 +198,7 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 whitespace-nowrap shrink-0"
             >
               <Phone className="w-3.5 h-3.5" />
-              Call
+              {t.call}
             </a>
           )}
           {waUrl && (
@@ -206,7 +209,7 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-emerald-800 bg-white border border-slate-200 rounded-lg hover:bg-emerald-50 whitespace-nowrap shrink-0"
             >
               <MessageCircle className="w-3.5 h-3.5" />
-              WhatsApp
+              {t.whatsapp}
             </a>
           )}
           <button
@@ -215,7 +218,7 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
             className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 whitespace-nowrap shrink-0"
           >
             {copiedRow ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
-            {copiedRow ? 'Copied Row' : 'Copy Sheet Row'}
+            {copiedRow ? t.copiedRow : t.copySheetRow}
           </button>
           {canEdit && onEdit && (
             <button
@@ -224,7 +227,7 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-800 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 whitespace-nowrap shrink-0"
             >
               <Edit3 className="w-3.5 h-3.5" />
-              Edit File
+              {t.editFile}
             </button>
           )}
           <button
@@ -233,7 +236,7 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-teal-900 rounded-lg hover:bg-teal-800 whitespace-nowrap shrink-0"
           >
             <Printer className="w-3.5 h-3.5" />
-            Print Personal File
+            {t.printPersonalFile}
           </button>
         </div>
       </div>
@@ -288,19 +291,19 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 shrink-0">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 md:text-right">
               <div>
-                <p className="text-xs text-slate-500">Next Increment Due</p>
+                <p className="text-xs text-slate-500">{t.nextIncrement}</p>
                 <p className="text-sm font-mono font-semibold tabular-nums text-slate-900 mt-0.5">
                   {nextIncDate}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">Retirement (Age 60)</p>
+                <p className="text-xs text-slate-500">{t.retirementAge60}</p>
                 <p className="text-sm font-mono font-semibold tabular-nums text-slate-900 mt-0.5">
                   {retirementDate}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">W&amp;OP Number</p>
+                <p className="text-xs text-slate-500">{t.wopNumber}</p>
                 <p className="text-sm font-mono font-semibold tabular-nums text-slate-900 mt-0.5">
                   {staff['වැන්දඹු හා අනත්දරු විශ්‍රාම වැටුප් අංකය'] || '—'}
                 </p>
@@ -313,7 +316,7 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
                   alt={`QR Verification for ${staff.NIC_NO}`}
                   className="w-16 h-16"
                 />
-                <span className="text-[10px] font-mono text-slate-500 mt-0.5">QR Verify</span>
+                <span className="text-[10px] font-mono text-slate-500 mt-0.5">{t.qrVerify}</span>
               </div>
             )}
           </div>
@@ -344,13 +347,13 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
         {/* Core Details Grid */}
         <div className="py-6 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-5 print-break-inside-avoid">
           <div>
-            <p className="text-xs text-slate-500">Appointment Number · පත්වීම් අංකය</p>
+            <p className="text-xs text-slate-500">{t.appointmentNo}</p>
             <p className="text-sm font-mono tabular-nums text-slate-900 mt-0.5">
               {staff.APPOINTMENT_NO || '—'}
             </p>
           </div>
           <div>
-            <p className="text-xs text-slate-500">Phone / WhatsApp · දුරකථන අංක</p>
+            <p className="text-xs text-slate-500">{t.phoneWhatsapp}</p>
             <p className="text-sm font-mono tabular-nums text-slate-900 mt-0.5">
               {staff.PHONE_NO || '—'}
               {staff.WHATSAPP_NO && staff.WHATSAPP_NO !== staff.PHONE_NO
@@ -359,15 +362,15 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
             </p>
           </div>
           <div>
-            <p className="text-xs text-slate-500">Efficiency Bar Exams · කඩඉම් විභාග</p>
+            <p className="text-xs text-slate-500">{t.ebExams}</p>
             <p className="text-sm text-slate-900 mt-0.5">{localizedExam || '—'}</p>
           </div>
           <div className="sm:col-span-2">
-            <p className="text-xs text-slate-500">Residential Address · ලිපිනය</p>
+            <p className="text-xs text-slate-500">{t.address}</p>
             <p className="text-sm text-slate-900 mt-0.5">{localizedAddress || '—'}</p>
           </div>
           <div>
-            <p className="text-xs text-slate-500">Remarks · සටහන්</p>
+            <p className="text-xs text-slate-500">{t.remarks}</p>
             <p className="text-sm text-slate-900 mt-0.5">{localizedRemarks || '—'}</p>
           </div>
         </div>
@@ -375,7 +378,7 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
         {/* Service & Grade Timeline */}
         <div className="py-6 border-b border-slate-200 print-break-inside-avoid">
           <h3 className="text-sm font-semibold text-slate-900 mb-4">
-            සේවා කාලසටහන සහ ශ්‍රේණි ප්‍රගතිය · Service Milestones &amp; Grade Progression
+            {t.milestonesHeading}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {milestones.map((m) => (
@@ -394,21 +397,21 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
           {/* 1. Previous Public Service Posts */}
           <section className="print-break-inside-avoid">
             <h3 className="text-sm font-semibold text-slate-900 mb-3">
-              01. පෙර රාජ්‍ය සේවා තනතුරු · Previous Public Service Posts ({previousPosts.length})
+              {t.sec1Title} ({previousPosts.length})
             </h3>
             {previousPosts.length === 0 ? (
-              <p className="text-xs text-slate-500">No previous public service posts recorded.</p>
+              <p className="text-xs text-slate-500">{t.sec1Empty}</p>
             ) : (
               <div className="overflow-x-auto border border-slate-200 rounded-lg">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
-                      <th className="py-2.5 px-3 font-medium">Post / Designation</th>
-                      <th className="py-2.5 px-3 font-medium">Department / Office</th>
-                      <th className="py-2.5 px-3 font-medium">Grade</th>
-                      <th className="py-2.5 px-3 font-medium">From</th>
-                      <th className="py-2.5 px-3 font-medium">To</th>
-                      <th className="py-2.5 px-3 font-medium">Remarks</th>
+                      <th className="py-2.5 px-3 font-medium">{t.sec1Cols[0]}</th>
+                      <th className="py-2.5 px-3 font-medium">{t.sec1Cols[1]}</th>
+                      <th className="py-2.5 px-3 font-medium">{t.sec1Cols[2]}</th>
+                      <th className="py-2.5 px-3 font-medium">{t.sec1Cols[3]}</th>
+                      <th className="py-2.5 px-3 font-medium">{t.sec1Cols[4]}</th>
+                      <th className="py-2.5 px-3 font-medium">{t.sec1Cols[5]}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -431,20 +434,20 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
           {/* 2. Educational Qualifications */}
           <section className="print-break-inside-avoid">
             <h3 className="text-sm font-semibold text-slate-900 mb-3">
-              02. අධ්‍යාපනික සුදුසුකම් · Educational Qualifications ({education.length})
+              {t.sec2Title} ({education.length})
             </h3>
             {education.length === 0 ? (
-              <p className="text-xs text-slate-500">No educational qualifications recorded.</p>
+              <p className="text-xs text-slate-500">{t.sec2Empty}</p>
             ) : (
               <div className="overflow-x-auto border border-slate-200 rounded-lg">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
-                      <th className="py-2.5 px-3 font-medium">Qualification / Degree</th>
-                      <th className="py-2.5 px-3 font-medium">Institution</th>
-                      <th className="py-2.5 px-3 font-medium">Stream / Subject</th>
-                      <th className="py-2.5 px-3 font-medium">Year</th>
-                      <th className="py-2.5 px-3 font-medium">Grade / Result</th>
+                      <th className="py-2.5 px-3 font-medium">{t.sec2Cols[0]}</th>
+                      <th className="py-2.5 px-3 font-medium">{t.sec2Cols[1]}</th>
+                      <th className="py-2.5 px-3 font-medium">{t.sec2Cols[2]}</th>
+                      <th className="py-2.5 px-3 font-medium">{t.sec2Cols[3]}</th>
+                      <th className="py-2.5 px-3 font-medium">{t.sec2Cols[4]}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -466,20 +469,20 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
           {/* 3. Previous Workplaces */}
           <section className="print-break-inside-avoid">
             <h3 className="text-sm font-semibold text-slate-900 mb-3">
-              03. පෙර සේවා ස්ථාන · Previous Workplaces ({workplaces.length})
+              {t.sec3Title} ({workplaces.length})
             </h3>
             {workplaces.length === 0 ? (
-              <p className="text-xs text-slate-500">No previous workplaces recorded.</p>
+              <p className="text-xs text-slate-500">{t.sec3Empty}</p>
             ) : (
               <div className="overflow-x-auto border border-slate-200 rounded-lg">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
-                      <th className="py-2.5 px-3 font-medium">Workplace / Station</th>
-                      <th className="py-2.5 px-3 font-medium">Designation</th>
-                      <th className="py-2.5 px-3 font-medium">From</th>
-                      <th className="py-2.5 px-3 font-medium">To</th>
-                      <th className="py-2.5 px-3 font-medium">Duration</th>
+                      <th className="py-2.5 px-3 font-medium">{t.sec3Cols[0]}</th>
+                      <th className="py-2.5 px-3 font-medium">{t.sec3Cols[1]}</th>
+                      <th className="py-2.5 px-3 font-medium">{t.sec3Cols[2]}</th>
+                      <th className="py-2.5 px-3 font-medium">{t.sec3Cols[3]}</th>
+                      <th className="py-2.5 px-3 font-medium">{t.sec3Cols[4]}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -501,21 +504,21 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
           {/* 4. Family Information */}
           <section className="print-break-inside-avoid">
             <h3 className="text-sm font-semibold text-slate-900 mb-3">
-              04. පවුලේ තොරතුරු · Family Information ({family.length})
+              {t.sec4Title} ({family.length})
             </h3>
             {family.length === 0 ? (
-              <p className="text-xs text-slate-500">No family members recorded.</p>
+              <p className="text-xs text-slate-500">{t.sec4Empty}</p>
             ) : (
               <div className="overflow-x-auto border border-slate-200 rounded-lg">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
-                      <th className="py-2.5 px-3 font-medium">Name</th>
-                      <th className="py-2.5 px-3 font-medium">Relationship</th>
-                      <th className="py-2.5 px-3 font-medium">NIC / DOB</th>
-                      <th className="py-2.5 px-3 font-medium">Occupation</th>
-                      <th className="py-2.5 px-3 font-medium">Contact</th>
-                      <th className="py-2.5 px-3 font-medium">Dependent</th>
+                      <th className="py-2.5 px-3 font-medium">{t.sec4Cols[0]}</th>
+                      <th className="py-2.5 px-3 font-medium">{t.sec4Cols[1]}</th>
+                      <th className="py-2.5 px-3 font-medium">{t.sec4Cols[2]}</th>
+                      <th className="py-2.5 px-3 font-medium">{t.sec4Cols[3]}</th>
+                      <th className="py-2.5 px-3 font-medium">{t.sec4Cols[4]}</th>
+                      <th className="py-2.5 px-3 font-medium">{t.sec4Cols[5]}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -539,7 +542,7 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
             <div className="flex items-center justify-between gap-4 mb-3">
               <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
                 <FolderOpen className="w-4 h-4 text-teal-900" />
-                <span>05. ස්කෑන් කළ ලිපිගොනු (Google Drive Links) · Scanned Document Vault ({docs.length})</span>
+                <span>{t.sec5Title} ({docs.length})</span>
               </h3>
               {canEdit && (
                 <button
@@ -548,7 +551,7 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
                   className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-teal-900 bg-teal-50 hover:bg-teal-100 rounded-lg whitespace-nowrap shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  Attach Drive Link
+                  {t.attachDriveLink}
                 </button>
               )}
             </div>
@@ -559,7 +562,7 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
                 className="mb-4 p-4 bg-slate-50 border border-slate-200 rounded-lg grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
               >
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Document Title</label>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">{t.docTitle}</label>
                   <input
                     type="text"
                     required
@@ -570,7 +573,7 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Category</label>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">{t.docCategory}</label>
                   <select
                     value={docCategory}
                     onChange={(e) => setDocCategory(e.target.value as StaffDocumentLink['category'])}
@@ -585,7 +588,7 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Google Drive URL</label>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">{t.docUrl}</label>
                   <input
                     type="url"
                     required
@@ -600,14 +603,14 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
                     type="submit"
                     className="px-4 py-1.5 text-xs font-semibold text-white bg-teal-900 rounded-md hover:bg-teal-800"
                   >
-                    Save Link
+                    {t.saveLink}
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowDocForm(false)}
                     className="px-2 py-1.5 text-xs text-slate-600"
                   >
-                    Cancel
+                    {ui.common.cancel}
                   </button>
                 </div>
                 {docError && <p className="sm:col-span-4 text-xs text-red-700">{docError}</p>}
@@ -615,9 +618,7 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
             )}
 
             {docs.length === 0 ? (
-              <p className="text-xs text-slate-500">
-                No scanned Google Drive links attached yet. Attached links are stored in _PFMS_DOCS without altering your 45-column staff Registar sheet.
-              </p>
+              <p className="text-xs text-slate-500">{t.noDocs}</p>
             ) : (
               <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg">
                 {docs.map((d) => (
@@ -625,7 +626,7 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
                     <div>
                       <p className="font-medium text-slate-900">{d.title}</p>
                       <p className="text-slate-500 mt-0.5">
-                        {d.category} · Added {d.addedAt.slice(0, 10)}
+                        {d.category} · {d.addedAt.slice(0, 10)}
                       </p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
@@ -635,13 +636,13 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
                         rel="noreferrer"
                         className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-teal-900 bg-teal-50 hover:bg-teal-100 rounded-md"
                       >
-                        Open Drive <ExternalLink className="w-3 h-3" />
+                        {t.openDrive} <ExternalLink className="w-3 h-3" />
                       </a>
                       {canEdit && (
                         <button
                           type="button"
                           onClick={() => handleDeleteDoc(d.id)}
-                          title="Remove link"
+                          title={ui.common.delete}
                           className="p-1.5 text-red-600 hover:bg-red-50 rounded-md"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -658,13 +659,13 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
         {/* Official Print Sign-off Block */}
         <div className="hidden print:grid grid-cols-3 gap-8 pt-12 mt-10 border-t border-slate-300 text-xs text-slate-700">
           <div>
-            <div className="border-t border-slate-400 pt-2">Prepared by (Subject Officer)</div>
+            <div className="border-t border-slate-400 pt-2">{t.signPrepared}</div>
           </div>
           <div>
-            <div className="border-t border-slate-400 pt-2">Checked by (Administrative Officer)</div>
+            <div className="border-t border-slate-400 pt-2">{t.signChecked}</div>
           </div>
           <div>
-            <div className="border-t border-slate-400 pt-2">Divisional Secretary — Matara</div>
+            <div className="border-t border-slate-400 pt-2">{t.signHead}</div>
           </div>
         </div>
       </div>

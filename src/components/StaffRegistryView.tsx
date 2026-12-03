@@ -10,6 +10,7 @@ import {
   Search,
 } from 'lucide-react';
 import { StaffRecord, TrilingualLang, UserAccount } from '../types/staff';
+import { getUi } from '../utils/i18n';
 import {
   canEditStaffRecord,
   canPrintAllStaff,
@@ -41,6 +42,8 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
   onEditStaff,
   onAddNew,
 }) => {
+  const ui = getUi(lang);
+  const t = ui.registry;
   const [search, setSearch] = useState('');
   const [desigFilter, setDesigFilter] = useState('ALL');
   const [divisionFilter, setDivisionFilter] = useState('ALL');
@@ -101,12 +104,12 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
       <div className="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-semibold text-slate-900">
-            නිලධාරී ලේඛනය · Staff Personal File Registry
+            {t.title}
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             {isSubjectScoped
-              ? `Assigned Designation Scope: ${(currentUser.assignedDesignations || []).join(', ') || 'None'}`
-              : `Showing ${filtered.length} of ${staffList.length} officer personal files`}
+              ? `${t.subtitleScope} ${(currentUser.assignedDesignations || []).join(', ') || ui.common.noData}`
+              : t.subtitleCount(filtered.length, staffList.length)}
           </p>
         </div>
 
@@ -119,7 +122,7 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 whitespace-nowrap shrink-0 disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              Refresh
+              {ui.common.refresh}
             </button>
           )}
           {canPrintAllStaff(currentUser) && (
@@ -129,7 +132,7 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 whitespace-nowrap shrink-0"
             >
               <Printer className="w-3.5 h-3.5" />
-              Print Register
+              {t.printRegister}
             </button>
           )}
           {canAdd && (
@@ -139,7 +142,7 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
               className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-teal-900 rounded-lg hover:bg-teal-800 whitespace-nowrap shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
-              Add New Officer
+              {t.addNewOfficer}
             </button>
           )}
         </div>
@@ -159,7 +162,7 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by Name (සිං / தமி / EN), NIC, Staff ID, or File No..."
+            placeholder={t.searchPlaceholder}
             className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-800"
           />
         </div>
@@ -169,7 +172,7 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
             onChange={(e) => setDesigFilter(e.target.value)}
             className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-800"
           >
-            <option value="ALL">All Designations ({designations.length})</option>
+            <option value="ALL">{t.allDesignations(designations.length)}</option>
             {designations.map((d) => (
               <option key={d} value={d}>
                 {d}
@@ -183,7 +186,7 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
             onChange={(e) => setDivisionFilter(e.target.value)}
             className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-800"
           >
-            <option value="ALL">All Divisions ({divisions.length})</option>
+            <option value="ALL">{t.allDivisions(divisions.length)}</option>
             {divisions.map((div) => (
               <option key={div} value={div}>
                 {div}
@@ -214,14 +217,10 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
         ) : filtered.length === 0 ? (
           <div className="p-12 text-center space-y-3">
             <p className="text-sm font-medium text-slate-800">
-              {staffList.length > 0
-                ? 'No personal files match your current search or filters.'
-                : 'No personal files found in Staff Registry yet.'}
+              {staffList.length > 0 ? t.emptyFilterTitle : t.emptyListTitle}
             </p>
             <p className="text-xs text-slate-500">
-              {staffList.length > 0
-                ? `There are ${staffList.length} loaded records hidden by filters.`
-                : 'Make sure your Google Sheet has a "staff Registar" tab with data rows or import via Sheets Copy-Paste.'}
+              {staffList.length > 0 ? t.emptyFilterDesc(staffList.length) : t.emptyListDesc}
             </p>
             {(search || desigFilter !== 'ALL' || divisionFilter !== 'ALL') && (
               <button
@@ -233,7 +232,7 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
                 }}
                 className="px-3 py-1.5 text-xs font-medium text-teal-900 bg-teal-50 hover:bg-teal-100 rounded-lg"
               >
-                Clear All Filters
+                {ui.common.clearFilters}
               </button>
             )}
           </div>
@@ -242,12 +241,12 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
-                  <th className="py-3 px-4 font-semibold">Staff ID / File No</th>
-                  <th className="py-3 px-4 font-semibold">Officer Name</th>
-                  <th className="py-3 px-4 font-semibold">Designation &amp; Division</th>
-                  <th className="py-3 px-4 font-semibold">NIC Number</th>
-                  <th className="py-3 px-4 font-semibold">Phone / Status</th>
-                  <th className="py-3 px-4 font-semibold text-right no-print">Actions</th>
+                  <th className="py-3 px-4 font-semibold">{t.colStaffFile}</th>
+                  <th className="py-3 px-4 font-semibold">{t.colOfficerName}</th>
+                  <th className="py-3 px-4 font-semibold">{t.colDesigDivision}</th>
+                  <th className="py-3 px-4 font-semibold">{t.colNic}</th>
+                  <th className="py-3 px-4 font-semibold">{t.colPhoneStatus}</th>
+                  <th className="py-3 px-4 font-semibold text-right no-print">{t.colActions}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -292,7 +291,7 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
                           <button
                             type="button"
                             onClick={() => onSelectStaff(staff)}
-                            title="View Full Personal File"
+                            title={t.viewFileTooltip}
                             className="p-1.5 text-slate-600 hover:text-teal-900 hover:bg-slate-100 rounded-md"
                           >
                             <Eye className="w-4 h-4" />
@@ -301,7 +300,7 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
                             <button
                               type="button"
                               onClick={() => onEditStaff(staff)}
-                              title="Edit Record"
+                              title={t.editRecordTooltip}
                               className="p-1.5 text-slate-600 hover:text-teal-900 hover:bg-slate-100 rounded-md"
                             >
                               <Edit3 className="w-4 h-4" />
@@ -310,7 +309,7 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
                           <button
                             type="button"
                             onClick={(e) => handleCopyRow(e, staff)}
-                            title="Copy as Google Sheet Row (TSV)"
+                            title={t.copyRowTooltip}
                             className="p-1.5 text-slate-600 hover:text-teal-900 hover:bg-slate-100 rounded-md"
                           >
                             {copiedId === staff.NIC_NO ? (
