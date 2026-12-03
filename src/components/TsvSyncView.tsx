@@ -8,16 +8,22 @@ interface TsvSyncViewProps {
   session: AuthSession;
   staffList: StaffRecord[];
   onRefreshStaff: () => Promise<void>;
+  onViewRegistry: () => void;
 }
 
 export const TsvSyncView: React.FC<TsvSyncViewProps> = ({
   session,
   staffList,
   onRefreshStaff,
+  onViewRegistry,
 }) => {
   const [pastedText, setPastedText] = useState('');
   const [importing, setImporting] = useState(false);
-  const [statusMsg, setStatusMsg] = useState('');
+  const [importResult, setImportResult] = useState<{
+    type: 'success' | 'warning' | 'error';
+    message: string;
+    details?: string[];
+  } | null>(null);
   const [copiedAll, setCopiedAll] = useState(false);
 
   const parsed = useMemo(() => {
@@ -28,20 +34,46 @@ export const TsvSyncView: React.FC<TsvSyncViewProps> = ({
   const handleImport = async () => {
     if (!parsed || parsed.records.length === 0) return;
     setImporting(true);
-    setStatusMsg('');
+    setImportResult(null);
     try {
       const res = await pfmsApi.bulkImportStaff(session, parsed.records);
       if (!res.ok) {
-        setStatusMsg(res.message || 'Import failed.');
+        setImportResult({
+          type: 'error',
+          message: res.message || 'Import failed.',
+          details: res.errors,
+        });
       } else {
-        setStatusMsg(
-          `Successfully imported/updated ${res.imported || 0} officer records (${res.skipped || 0} skipped due to role scope).`
-        );
-        setPastedText('');
-        await onRefreshStaff();
+        const importedCount = res.imported || 0;
+        const skippedCount = res.skipped || 0;
+        if (importedCount > 0) {
+          setPastedText('');
+          await onRefreshStaff();
+          setImportResult({
+            type: skippedCount > 0 ? 'warning' : 'success',
+            message: `නිලධාරී වාර්තා ${importedCount} ක් සාර්ථකව ඇතුළත්/යාවත්කාලීන කරන ලදී (${skippedCount} skipped)${res.sheetName ? ` · Sheet: ${res.sheetName}` : ''}.`,
+            details: res.errors,
+          });
+        } else {
+          setImportResult({
+            type: 'error',
+            message: `වාර්තා කිසිවක් ඇතුළත් නොවීය (0 imported, ${skippedCount} skipped). පහත හේතූන් පරීක්ෂා කරන්න:`,
+            details:
+              res.errors && res.errors.length > 0
+                ? res.errors
+                : [
+                    session.mode === 'gas'
+                      ? 'Google Sheet හි "staff Registar" ටැබය හමු නොවීම හෝ Apps Script නව අනුවාදය (New version) Deploy කර නොතිබීම විය හැක.'
+                      : 'NIC_NO / STAFF_ID හෝ ඔබට අදාළ Designation scope පරීක්ෂා කරන්න.',
+                  ],
+          });
+        }
       }
     } catch (err) {
-      setStatusMsg(err instanceof Error ? err.message : 'Import error.');
+      setImportResult({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'Import error.',
+      });
     } finally {
       setImporting(false);
     }
@@ -73,7 +105,7 @@ export const TsvSyncView: React.FC<TsvSyncViewProps> = ({
             Google Sheets Copy-Paste Bridge · දත්ත වෙනස් නොකර හුවමාරුව
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Copy rows directly from your <span className="font-mono">staff Registar</span> sheet (45 columns) and paste below without altering existing structure or JSON columns.
+            {session.mode === 'gas' ? 'Live Google Sheet Sync' : 'Local Browser Sandbox'} · Currently loaded: <span className="font-semibold text-slate-700">{staffList.length}</span> records. Copy rows from <span className="font-mono">staff Registar</span> (45 columns) and paste below.
           </p>
         </div>
 
@@ -117,9 +149,35 @@ export const TsvSyncView: React.FC<TsvSyncViewProps> = ({
           className="w-full p-3 text-xs font-mono bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-800"
         />
 
-        {statusMsg && (
-          <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-900">
-            {statusMsg}
+        {importResult && (
+          <div
+            className={`p-3.5 rounded-lg border text-xs space-y-2 ${
+              importResult.type === 'success'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                : importResult.type === 'warning'
+                ? 'bg-amber-50 border-amber-200 text-amber-900'
+                : 'bg-red-50 border-red-200 text-red-900'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-medium">{importResult.message}</p>
+              {importResult.type !== 'error' && (
+                <button
+                  type="button"
+                  onClick={onViewRegistry}
+                  className="px-3 py-1.5 text-xs font-semibold text-white bg-teal-900 rounded-md hover:bg-teal-800 whitespace-nowrap"
+                >
+                  Staff Registry හි බලන්න · Open Staff Registry →
+                </button>
+              )}
+            </div>
+            {importResult.details && importResult.details.length > 0 && (
+              <ul className="list-disc pl-4 space-y-0.5 text-[11px]">
+                {importResult.details.map((d, idx) => (
+                  <li key={idx}>{d}</li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
 
@@ -135,7 +193,7 @@ export const TsvSyncView: React.FC<TsvSyncViewProps> = ({
                 type="button"
                 disabled={importing || parsed.records.length === 0}
                 onClick={handleImport}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-teal-900 rounded-lg hover:bg-teal-800"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-teal-900 rounded-lg hover:bg-teal-800 disabled:opacity-50"
               >
                 <Upload className="w-3.5 h-3.5" />
                 {importing ? 'Importing...' : `Sync ${parsed.records.length} Records`}

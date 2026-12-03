@@ -141,7 +141,7 @@ export const pfmsApi = {
   async bulkImportStaff(
     session: AuthSession,
     records: StaffRecord[]
-  ): Promise<{ ok: boolean; imported?: number; skipped?: number; message?: string }> {
+  ): Promise<{ ok: boolean; imported?: number; skipped?: number; errors?: string[]; sheetName?: string; message?: string }> {
     if (session.mode === 'gas') {
       return callGas(getConfiguredGasUrl(), { action: 'bulkImportStaff', token: session.token, records });
     }

@@ -133,7 +133,7 @@ export function parseTsvMatrix(tsv: string): string[][] {
   let currentCell = '';
   let inQuotes = false;
 
-  const normalized = tsv.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const normalized = tsv.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
 
   for (let i = 0; i < normalized.length; i++) {
     const ch = normalized[i];
@@ -177,6 +177,10 @@ export function parseTsvMatrix(tsv: string): string[][] {
   return rows;
 }
 
+const HEADER_LOOKUP = new Map<string, StaffColumnKey>(
+  STAFF_REGISTER_HEADERS.map((h) => [h.trim().toUpperCase(), h])
+);
+
 export function parseTsvToStaffRecords(tsv: string): {
   records: StaffRecord[];
   hasHeaderRow: boolean;
@@ -188,20 +192,17 @@ export function parseTsvToStaffRecords(tsv: string): {
     return { records: [], hasHeaderRow: false, matchedColumns: 0, warnings: ['No rows detected.'] };
   }
 
-  const headerSet = new Set<string>(STAFF_REGISTER_HEADERS);
   const firstRowNormalized = matrix[0].map((c) => c.trim());
-  const headerMatches = firstRowNormalized.filter((c) => headerSet.has(c)).length;
-  const hasHeaderRow = headerMatches >= 3;
+  const firstRowResolved = firstRowNormalized.map(
+    (c) => HEADER_LOOKUP.get(c.toUpperCase()) ?? (STAFF_REGISTER_HEADERS.includes(c as StaffColumnKey) ? (c as StaffColumnKey) : null)
+  );
+  const headerMatches = firstRowResolved.filter(Boolean).length;
+  const hasHeaderRow = headerMatches >= 2;
 
   const warnings: string[] = [];
   const records: StaffRecord[] = [];
 
   if (hasHeaderRow) {
-    // Map column index -> StaffColumnKey (preserving first occurrence or non-empty override)
-    const colMap: Array<StaffColumnKey | null> = firstRowNormalized.map((col) =>
-      headerSet.has(col) ? (col as StaffColumnKey) : null
-    );
-
     if (firstRowNormalized.length > STAFF_REGISTER_HEADERS.length) {
       warnings.push(
         `Detected ${firstRowNormalized.length} columns (including duplicate trailing headers). Merged non-empty values safely without altering schema.`
@@ -212,7 +213,7 @@ export function parseTsvToStaffRecords(tsv: string): {
       const row = matrix[r];
       const rec = createEmptyStaffRecord();
       for (let c = 0; c < row.length; c++) {
-        const key = colMap[c];
+        const key = firstRowResolved[c];
         if (!key) continue;
         const val = String(row[c] ?? '').trim();
         if (val !== '' || rec[key] === '') {
@@ -222,9 +223,13 @@ export function parseTsvToStaffRecords(tsv: string): {
       if (rec.NIC_NO) {
         rec.NIC_NO = normalizeNic(rec.NIC_NO);
       }
-      if (rec.STAFF_ID || rec.NIC_NO || rec.FULL_NAME) {
+      if (rec.STAFF_ID || rec.NIC_NO || rec.FULL_NAME || rec.FULL_NAME_ENGLISH) {
         records.push(rec);
       }
+    }
+
+    if (records.length > 0 && records.every((r) => !r.NIC_NO)) {
+      warnings.push('NIC_NO column appears empty in the pasted rows — rows will be matched by STAFF_ID instead.');
     }
 
     return { records, hasHeaderRow: true, matchedColumns: headerMatches, warnings };
@@ -256,9 +261,15 @@ export function parseTsvToStaffRecords(tsv: string): {
     if (rec.NIC_NO) {
       rec.NIC_NO = normalizeNic(rec.NIC_NO);
     }
-    if (rec.STAFF_ID || rec.NIC_NO || rec.FULL_NAME) {
+    if (rec.STAFF_ID || rec.NIC_NO || rec.FULL_NAME || rec.FULL_NAME_ENGLISH) {
       records.push(rec);
     }
+  }
+
+  if (records.length > 0 && records.every((r) => !r.NIC_NO)) {
+    warnings.push(
+      'No header row detected and NIC_NO column (col 9) is empty. If your paste starts from another column, include Row 1 headers when copying.'
+    );
   }
 
   return {

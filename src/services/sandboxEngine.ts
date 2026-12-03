@@ -397,15 +397,29 @@ export const sandboxApi = {
     const caller = getCaller(token);
     if (!caller) return { ok: false, message: 'Session expired.' };
     const nic = normalizeNic(record.NIC_NO);
-    if (!nic) return { ok: false, message: 'NIC_NO is required.' };
+    const staffId = String(record.STAFF_ID || '').trim();
+    const fullName = String(record.FULL_NAME || record.FULL_NAME_ENGLISH || '').trim();
+    if (!nic && !staffId && !fullName) {
+      return { ok: false, message: 'NIC_NO or STAFF_ID or FULL_NAME is required.' };
+    }
     const cleanRecord = { ...record, NIC_NO: nic };
 
     if (!canManageDesig(caller.auth, cleanRecord.DESIGNATION)) {
-      return { ok: false, message: `Not authorized to manage designation: ${cleanRecord.DESIGNATION}` };
+      return {
+        ok: false,
+        message: `Designation "${cleanRecord.DESIGNATION || '(blank)'}" is outside your scope.`,
+      };
     }
 
     const list = readStaffStore();
-    const idx = list.findIndex((s) => normalizeNic(s.NIC_NO) === nic);
+    let idx = -1;
+    if (nic) {
+      idx = list.findIndex((s) => normalizeNic(s.NIC_NO) === nic);
+    }
+    if (idx < 0 && staffId) {
+      const normId = staffId.toUpperCase();
+      idx = list.findIndex((s) => String(s.STAFF_ID || '').trim().toUpperCase() === normId);
+    }
     if (idx >= 0) {
       if (!canManageDesig(caller.auth, list[idx].DESIGNATION)) {
         return { ok: false, message: 'Officer belongs to another designation scope.' };
@@ -419,7 +433,7 @@ export const sandboxApi = {
       caller.auth.nicNo,
       caller.staff?.FULL_NAME_ENGLISH || caller.auth.nicNo,
       idx >= 0 ? 'UPDATE_STAFF' : 'CREATE_STAFF',
-      nic,
+      nic || staffId,
       `Saved ${cleanRecord.FULL_NAME_ENGLISH || cleanRecord.FULL_NAME}`
     );
     return { ok: true, record: cleanRecord };
@@ -430,12 +444,19 @@ export const sandboxApi = {
     if (!caller) return { ok: false, message: 'Session expired.' };
     let imported = 0;
     let skipped = 0;
-    for (const r of records) {
+    const errors: string[] = [];
+    records.forEach((r, idx) => {
       const res = this.upsertStaff(token, r);
-      if (res.ok) imported++;
-      else skipped++;
-    }
-    return { ok: true, imported, skipped };
+      if (res.ok) {
+        imported++;
+      } else {
+        skipped++;
+        if (errors.length < 10 && res.message) {
+          errors.push(`Row ${idx + 1}: ${res.message}`);
+        }
+      }
+    });
+    return { ok: true, imported, skipped, errors };
   },
 
   listUsers(token: string) {

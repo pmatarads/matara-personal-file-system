@@ -41,7 +41,7 @@ function doGet(e) {
   return jsonOut_({
     ok: true,
     service: 'Matara DS PFMS',
-    version: '2.1',
+    version: '2.2',
     initialized: config.initialized,
     staffCount: rowCount
   });
@@ -59,7 +59,7 @@ function doPost(e) {
       const staffSheet = getStaffSheet_(ss);
       return jsonOut_({
         ok: true,
-        version: '2.1',
+        version: '2.2',
         initialized: config.initialized,
         totalStaffCount: staffSheet ? Math.max(0, staffSheet.getLastRow() - 1) : 0
       });
@@ -320,18 +320,34 @@ function handleGetStaff_(ss, authRec) {
   return { ok: true, records: filtered };
 }
 
+function ensureStaffSheetHeaders_(sheet) {
+  if (sheet.getLastRow() === 0 || sheet.getLastColumn() === 0) {
+    sheet.getRange(1, 1, 1, EXPECTED_HEADERS.length).setValues([EXPECTED_HEADERS]);
+    SpreadsheetApp.flush();
+    return;
+  }
+  const firstRow = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getDisplayValues()[0];
+  const hasAnyHeader = firstRow.some(function (c) { return String(c || '').trim() !== ''; });
+  if (!hasAnyHeader) {
+    sheet.getRange(1, 1, 1, EXPECTED_HEADERS.length).setValues([EXPECTED_HEADERS]);
+    SpreadsheetApp.flush();
+  }
+}
+
 function handleUpsertStaff_(ss, authRec, record) {
   if (!record || typeof record !== 'object') {
     return { ok: false, error: 'INVALID_RECORD', message: 'Missing staff record.' };
   }
   const nic = normalizeId_(record.NIC_NO);
-  if (!nic) {
-    return { ok: false, error: 'MISSING_NIC', message: 'NIC_NO is required.' };
+  const staffId = String(record.STAFF_ID || '').trim();
+  const fullName = String(record.FULL_NAME || record.FULL_NAME_ENGLISH || '').trim();
+  if (!nic && !staffId && !fullName) {
+    return { ok: false, error: 'MISSING_IDENTIFIER', message: 'NIC_NO or STAFF_ID or FULL_NAME is required.' };
   }
   record.NIC_NO = nic;
 
   if (!canManageDesignation_(authRec, record.DESIGNATION)) {
-    return { ok: false, error: 'FORBIDDEN', message: 'You do not have permission to manage officers of designation: ' + record.DESIGNATION };
+    return { ok: false, error: 'FORBIDDEN', message: 'You do not have permission to manage officers of designation: ' + (record.DESIGNATION || '(blank)') };
   }
 
   const lock = LockService.getScriptLock();
@@ -339,18 +355,29 @@ function handleUpsertStaff_(ss, authRec, record) {
   try {
     const sheet = getStaffSheet_(ss);
     if (!sheet) {
-      return { ok: false, error: 'SHEET_MISSING', message: 'staff Registar tab not found.' };
+      return { ok: false, error: 'SHEET_MISSING', message: 'staff Registar tab not found in this Google Sheet.' };
     }
 
+    ensureStaffSheetHeaders_(sheet);
     const headerInfo = getHeaderIndexMap_(sheet);
-    const data = sheet.getDataRange().getValues();
+    const data = sheet.getDataRange().getDisplayValues();
     const nicColIdx = headerInfo.firstIndexByHeader['NIC_NO'];
+    const staffIdColIdx = headerInfo.firstIndexByHeader['STAFF_ID'];
     let targetRowNum = -1;
 
-    if (nicColIdx !== undefined) {
+    if (nic && nicColIdx !== undefined) {
       for (var r = 1; r < data.length; r++) {
         if (normalizeId_(data[r][nicColIdx]) === nic) {
           targetRowNum = r + 1;
+          break;
+        }
+      }
+    }
+    if (targetRowNum === -1 && staffId && staffIdColIdx !== undefined) {
+      const normStaffId = staffId.toUpperCase();
+      for (var r2 = 1; r2 < data.length; r2++) {
+        if (String(data[r2][staffIdColIdx] || '').trim().toUpperCase() === normStaffId) {
+          targetRowNum = r2 + 1;
           break;
         }
       }
@@ -362,7 +389,7 @@ function handleUpsertStaff_(ss, authRec, record) {
       if (!canManageDesignation_(authRec, existingDesig)) {
         return { ok: false, error: 'FORBIDDEN', message: 'Cannot edit an officer outside your assigned designations.' };
       }
-      const existingRow = data[targetRowNum - 1];
+      const existingRow = sheet.getRange(targetRowNum, 1, 1, headerInfo.headers.length).getValues()[0];
       const updatedRow = applyRecordToRow_(existingRow, headerInfo.headers, record);
       sheet.getRange(targetRowNum, 1, 1, headerInfo.headers.length).setValues([updatedRow]);
     } else {
@@ -371,7 +398,8 @@ function handleUpsertStaff_(ss, authRec, record) {
       sheet.appendRow(newRow);
     }
 
-    appendAudit_(ss, authRec.nicNo, authRec.nicNo, targetRowNum === -1 ? 'CREATE_STAFF' : 'UPDATE_STAFF', nic, 'Saved record for ' + (record.FULL_NAME_ENGLISH || record.FULL_NAME || nic));
+    appendAudit_(ss, authRec.nicNo, authRec.nicNo, targetRowNum === -1 ? 'CREATE_STAFF' : 'UPDATE_STAFF', nic || staffId, 'Saved record for ' + (record.FULL_NAME_ENGLISH || record.FULL_NAME || nic || staffId));
+    SpreadsheetApp.flush();
     return { ok: true, record: record };
   } finally {
     lock.releaseLock();
@@ -382,14 +410,117 @@ function handleBulkImport_(ss, authRec, records) {
   if (!Array.isArray(records) || records.length === 0) {
     return { ok: false, error: 'EMPTY_IMPORT', message: 'No records supplied.' };
   }
-  let imported = 0;
-  let skipped = 0;
-  for (var i = 0; i < records.length; i++) {
-    const res = handleUpsertStaff_(ss, authRec, records[i]);
-    if (res.ok) imported++;
-    else skipped++;
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const sheet = getStaffSheet_(ss);
+    if (!sheet) {
+      return { ok: false, error: 'SHEET_MISSING', message: 'staff Registar tab not found in this Google Sheet.' };
+    }
+
+    ensureStaffSheetHeaders_(sheet);
+    const headerInfo = getHeaderIndexMap_(sheet);
+    const numCols = headerInfo.headers.length;
+    const rawValues = sheet.getDataRange().getValues();
+    const displayValues = sheet.getDataRange().getDisplayValues();
+    const nicColIdx = headerInfo.firstIndexByHeader['NIC_NO'];
+    const staffIdColIdx = headerInfo.firstIndexByHeader['STAFF_ID'];
+    const desigColIdx = headerInfo.firstIndexByHeader['DESIGNATION'];
+
+    const rowIdxByNic = {};
+    const rowIdxByStaffId = {};
+    for (var r = 1; r < displayValues.length; r++) {
+      if (nicColIdx !== undefined) {
+        const existingNic = normalizeId_(displayValues[r][nicColIdx]);
+        if (existingNic && rowIdxByNic[existingNic] === undefined) {
+          rowIdxByNic[existingNic] = r;
+        }
+      }
+      if (staffIdColIdx !== undefined) {
+        const existingId = String(displayValues[r][staffIdColIdx] || '').trim().toUpperCase();
+        if (existingId && rowIdxByStaffId[existingId] === undefined) {
+          rowIdxByStaffId[existingId] = r;
+        }
+      }
+    }
+
+    var imported = 0;
+    var skipped = 0;
+    var skipReasons = [];
+    var rowsToAppend = [];
+
+    for (var i = 0; i < records.length; i++) {
+      const rec = records[i];
+      if (!rec || typeof rec !== 'object') {
+        skipped++;
+        continue;
+      }
+      const nic = normalizeId_(rec.NIC_NO);
+      const staffId = String(rec.STAFF_ID || '').trim();
+      const fullName = String(rec.FULL_NAME || rec.FULL_NAME_ENGLISH || '').trim();
+      rec.NIC_NO = nic;
+
+      if (!nic && !staffId && !fullName) {
+        skipped++;
+        skipReasons.push('Row ' + (i + 1) + ': Missing NIC_NO, STAFF_ID, and FULL_NAME.');
+        continue;
+      }
+
+      if (!canManageDesignation_(authRec, rec.DESIGNATION)) {
+        skipped++;
+        skipReasons.push('Row ' + (i + 1) + ' (' + (nic || staffId || fullName) + '): Designation "' + (rec.DESIGNATION || 'blank') + '" outside your scope.');
+        continue;
+      }
+
+      var matchedIdx = -1;
+      if (nic && rowIdxByNic[nic] !== undefined) {
+        matchedIdx = rowIdxByNic[nic];
+      } else if (staffId && rowIdxByStaffId[staffId.toUpperCase()] !== undefined) {
+        matchedIdx = rowIdxByStaffId[staffId.toUpperCase()];
+      }
+
+      if (matchedIdx !== -1) {
+        const existingDesig = desigColIdx !== undefined ? String(displayValues[matchedIdx][desigColIdx] || '') : '';
+        if (!canManageDesignation_(authRec, existingDesig)) {
+          skipped++;
+          skipReasons.push('Row ' + (i + 1) + ': Existing designation "' + existingDesig + '" outside your scope.');
+          continue;
+        }
+        const updatedRow = applyRecordToRow_(rawValues[matchedIdx], headerInfo.headers, rec);
+        rawValues[matchedIdx] = updatedRow;
+        sheet.getRange(matchedIdx + 1, 1, 1, numCols).setValues([updatedRow]);
+        imported++;
+      } else {
+        const emptyRow = new Array(numCols).fill('');
+        const newRow = applyRecordToRow_(emptyRow, headerInfo.headers, rec);
+        rowsToAppend.push(newRow);
+        if (nic) rowIdxByNic[nic] = displayValues.length + rowsToAppend.length - 1;
+        if (staffId) rowIdxByStaffId[staffId.toUpperCase()] = displayValues.length + rowsToAppend.length - 1;
+        rawValues.push(newRow);
+        displayValues.push(newRow);
+        imported++;
+      }
+    }
+
+    if (rowsToAppend.length > 0) {
+      const startRow = sheet.getLastRow() + 1;
+      sheet.getRange(startRow, 1, rowsToAppend.length, numCols).setValues(rowsToAppend);
+    }
+
+    appendAudit_(ss, authRec.nicNo, authRec.nicNo, 'BULK_IMPORT', '', 'Imported ' + imported + ' rows, skipped ' + skipped + ' into ' + sheet.getName());
+    SpreadsheetApp.flush();
+
+    return {
+      ok: true,
+      imported: imported,
+      skipped: skipped,
+      sheetName: sheet.getName(),
+      errors: skipReasons.slice(0, 10)
+    };
+  } finally {
+    lock.releaseLock();
   }
-  return { ok: true, imported: imported, skipped: skipped };
 }
 
 /* -------------------- GOOGLE DRIVE DOCUMENT VAULT (_PFMS_DOCS) -------------------- */
@@ -736,12 +867,30 @@ function getStaffSheet_(ss) {
     const s = ss.getSheetByName(STAFF_SHEET_NAMES[i]);
     if (s) return s;
   }
+  const allSheets = ss.getSheets();
+  const normalizedTargets = ['staff registar', 'staff register', 'staff_register', 'staff_registar'];
+  for (var j = 0; j < allSheets.length; j++) {
+    const name = allSheets[j].getName().trim().toLowerCase();
+    if (normalizedTargets.indexOf(name) !== -1) {
+      return allSheets[j];
+    }
+  }
+  for (var k = 0; k < allSheets.length; k++) {
+    const sh = allSheets[k];
+    const shName = sh.getName();
+    if (shName.indexOf('_PFMS_') === 0 || sh.getLastColumn() === 0) continue;
+    const row1 = sh.getRange(1, 1, 1, Math.min(sh.getLastColumn(), 15)).getDisplayValues()[0]
+      .map(function (c) { return String(c || '').trim().toUpperCase(); });
+    if (row1.indexOf('NIC_NO') !== -1 || row1.indexOf('STAFF_ID') !== -1) {
+      return sh;
+    }
+  }
   return null;
 }
 
 function getHeaderIndexMap_(sheet) {
   const lastCol = Math.max(1, sheet.getLastColumn());
-  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) {
+  const headers = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(function (h) {
     return String(h || '').trim();
   });
   const firstIndexByHeader = {};
@@ -775,7 +924,7 @@ function readAllStaffRecords_(ss) {
       }
     }
     if (rec.NIC_NO) rec.NIC_NO = normalizeId_(rec.NIC_NO);
-    if (rec.STAFF_ID || rec.NIC_NO || rec.FULL_NAME) {
+    if (rec.STAFF_ID || rec.NIC_NO || rec.FULL_NAME || rec.FULL_NAME_ENGLISH) {
       records.push(rec);
     }
   }

@@ -6,6 +6,7 @@ import {
   Eye,
   Plus,
   Printer,
+  RefreshCw,
   Search,
 } from 'lucide-react';
 import { StaffRecord, TrilingualLang, UserAccount } from '../types/staff';
@@ -22,6 +23,8 @@ interface StaffRegistryViewProps {
   currentUser: UserAccount;
   lang: TrilingualLang;
   loading: boolean;
+  loadError?: string;
+  onRefresh?: () => Promise<void>;
   onSelectStaff: (staff: StaffRecord) => void;
   onEditStaff: (staff: StaffRecord) => void;
   onAddNew: () => void;
@@ -32,6 +35,8 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
   currentUser,
   lang,
   loading,
+  loadError,
+  onRefresh,
   onSelectStaff,
   onEditStaff,
   onAddNew,
@@ -61,13 +66,13 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
       if (divisionFilter !== 'ALL' && divName !== divisionFilter) return false;
       if (!q) return true;
       return (
-        s.FULL_NAME.toLowerCase().includes(q) ||
-        s.FULL_NAME_ENGLISH.toLowerCase().includes(q) ||
-        s.FULL_NAME_TAMIL.toLowerCase().includes(q) ||
-        s.NIC_NO.toLowerCase().includes(q) ||
-        s.STAFF_ID.toLowerCase().includes(q) ||
-        s.PERSONAL_FILE_NO.toLowerCase().includes(q) ||
-        s.DESIGNATION.toLowerCase().includes(q)
+        String(s.FULL_NAME || '').toLowerCase().includes(q) ||
+        String(s.FULL_NAME_ENGLISH || '').toLowerCase().includes(q) ||
+        String(s.FULL_NAME_TAMIL || '').toLowerCase().includes(q) ||
+        String(s.NIC_NO || '').toLowerCase().includes(q) ||
+        String(s.STAFF_ID || '').toLowerCase().includes(q) ||
+        String(s.PERSONAL_FILE_NO || '').toLowerCase().includes(q) ||
+        String(s.DESIGNATION || '').toLowerCase().includes(q)
       );
     });
   }, [staffList, search, desigFilter, divisionFilter, lang]);
@@ -106,6 +111,17 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {onRefresh && (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => onRefresh()}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 whitespace-nowrap shrink-0 disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </button>
+          )}
           {canPrintAllStaff(currentUser) && (
             <button
               type="button"
@@ -128,6 +144,12 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
           )}
         </div>
       </div>
+
+      {loadError && (
+        <div className="no-print p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-900">
+          {loadError}
+        </div>
+      )}
 
       {/* Filter Bar */}
       <div className="no-print grid grid-cols-1 md:grid-cols-12 gap-3 bg-white p-3.5 border border-slate-200 rounded-xl">
@@ -192,11 +214,28 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
         ) : filtered.length === 0 ? (
           <div className="p-12 text-center space-y-3">
             <p className="text-sm font-medium text-slate-800">
-              No personal files match your filter or role scope.
+              {staffList.length > 0
+                ? 'No personal files match your current search or filters.'
+                : 'No personal files found in Staff Registry yet.'}
             </p>
             <p className="text-xs text-slate-500">
-              Adjust your search terms or import officer rows from Google Sheets.
+              {staffList.length > 0
+                ? `There are ${staffList.length} loaded records hidden by filters.`
+                : 'Make sure your Google Sheet has a "staff Registar" tab with data rows or import via Sheets Copy-Paste.'}
             </p>
+            {(search || desigFilter !== 'ALL' || divisionFilter !== 'ALL') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('');
+                  setDesigFilter('ALL');
+                  setDivisionFilter('ALL');
+                }}
+                className="px-3 py-1.5 text-xs font-medium text-teal-900 bg-teal-50 hover:bg-teal-100 rounded-lg"
+              >
+                Clear All Filters
+              </button>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -212,7 +251,7 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filtered.map((staff) => {
+                {filtered.map((staff, idx) => {
                   const editable = canEditStaffRecord(currentUser, staff);
                   const displayName = getLocalizedField(staff, lang, 'FULL_NAME');
                   const division = getLocalizedField(staff, lang, 'DIVISION');
@@ -220,7 +259,7 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
 
                   return (
                     <tr
-                      key={staff.NIC_NO || staff.STAFF_ID}
+                      key={`${staff.NIC_NO}-${staff.STAFF_ID}-${idx}`}
                       onClick={() => onSelectStaff(staff)}
                       className="hover:bg-slate-50/90 cursor-pointer transition-colors"
                     >

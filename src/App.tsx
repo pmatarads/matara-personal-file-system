@@ -61,6 +61,7 @@ export default function App() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [staffList, setStaffList] = useState<StaffRecord[]>([]);
   const [loadingStaff, setLoadingStaff] = useState(false);
+  const [staffLoadError, setStaffLoadError] = useState('');
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('registry');
   const [selectedStaff, setSelectedStaff] = useState<StaffRecord | null>(null);
   const [editingStaff, setEditingStaff] = useState<StaffRecord | null | undefined>(undefined);
@@ -86,11 +87,16 @@ export default function App() {
 
   const loadStaffRecords = useCallback(async (activeSession: AuthSession) => {
     setLoadingStaff(true);
+    setStaffLoadError('');
     try {
       const res = await pfmsApi.getStaff(activeSession);
       if (res.ok && res.records) {
         setStaffList(res.records);
+      } else {
+        setStaffLoadError(res.message || 'Unable to load staff records.');
       }
+    } catch (err) {
+      setStaffLoadError(err instanceof Error ? err.message : 'Unable to load staff records.');
     } finally {
       setLoadingStaff(false);
     }
@@ -463,6 +469,8 @@ export default function App() {
                 currentUser={user}
                 lang={lang}
                 loading={loadingStaff}
+                loadError={staffLoadError}
+                onRefresh={() => loadStaffRecords(session)}
                 onSelectStaff={(s) => setSelectedStaff(s)}
                 onEditStaff={(s) => setEditingStaff(s)}
                 onAddNew={() => setEditingStaff(null)}
@@ -482,6 +490,10 @@ export default function App() {
               session={session}
               staffList={staffList}
               onRefreshStaff={() => loadStaffRecords(session)}
+              onViewRegistry={() => {
+                setSelectedStaff(null);
+                setActiveTab('registry');
+              }}
             />
           )}
 
