@@ -41,6 +41,7 @@ function doGet(e) {
   return jsonOut_({
     ok: true,
     service: 'Matara DS PFMS',
+    version: '2.1',
     initialized: config.initialized,
     staffCount: rowCount
   });
@@ -58,6 +59,7 @@ function doPost(e) {
       const staffSheet = getStaffSheet_(ss);
       return jsonOut_({
         ok: true,
+        version: '2.1',
         initialized: config.initialized,
         totalStaffCount: staffSheet ? Math.max(0, staffSheet.getLastRow() - 1) : 0
       });
@@ -222,7 +224,7 @@ function handleBootstrap_(ss, req) {
 
     appendAudit_(ss, superUsername, 'Super Admin', 'BOOTSTRAP', superUsername, 'Initialized PFMS system & common password.');
     SpreadsheetApp.flush();
-    return { ok: true };
+    return { ok: true, initialized: true };
   } finally {
     lock.releaseLock();
   }

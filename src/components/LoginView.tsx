@@ -39,6 +39,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
   // First-run bootstrap state
   const [showBootstrap, setShowBootstrap] = useState(false);
+  const [forceLoginForm, setForceLoginForm] = useState(false);
   const [superAdminUsername, setSuperAdminUsername] = useState('');
   const [superAdminPassword, setSuperAdminPassword] = useState('');
   const [systemAdminNic, setSystemAdminNic] = useState('');
@@ -91,6 +92,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
         setError(res.message || 'Bootstrap failed.');
       } else {
         setShowBootstrap(false);
+        setForceLoginForm(true);
         await onRefreshStatus();
         setNicNo(normalizeNic(superAdminUsername));
         setPassword('');
@@ -273,7 +275,14 @@ export const LoginView: React.FC<LoginViewProps> = ({
             </div>
           )}
 
-          {showBootstrap || !status.initialized ? (
+          {status.mode === 'gas' && !status.gasVersion && (
+            <div className="mt-5 p-3 text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg leading-relaxed">
+              <span className="font-semibold">Google Apps Script යාවත්කාලීන කිරීම අවශ්‍යයි:</span>{' '}
+              ඔබේ GAS Web App URL එක තවමත් පැරණි Code.gs අනුවාදය ධාවනය කරයි. Apps Script හි නව <span className="font-mono">Code.gs</span> Paste කර, <span className="font-semibold">Deploy → Manage deployments → Edit → Version: New version → Deploy</span> ක්ලික් කරන්න.
+            </div>
+          )}
+
+          {showBootstrap || (!status.initialized && !forceLoginForm) ? (
             <div className="mt-6 space-y-5">
               {!status.initialized && !showBootstrap ? (
                 <div className="p-5 bg-white border border-slate-200 rounded-xl space-y-4">
@@ -295,6 +304,13 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     >
                       <ShieldCheck className="w-4 h-4" />
                       Configure Super Admin & Common Password
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setForceLoginForm(true)}
+                      className="w-full px-3 py-2 text-xs font-medium text-teal-900 bg-teal-50 hover:bg-teal-100 rounded-lg transition-colors"
+                    >
+                      දැනටමත් සකසා ඇත්නම් Sign In වෙත යන්න · Go to Officer Sign In
                     </button>
                     {status.mode === 'sandbox' && (
                       <div className="pt-3 border-t border-slate-100">
@@ -480,6 +496,21 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   පළමු වරට පිවිසෙන නිලධාරීන් ආයතනයේ Common Password භාවිතා කර ඇතුළු වූ පසු ස්වයංක්‍රීයවම නව මුරපදයක් සැකසීමට යොමු කෙරේ.
                 </span>
               </div>
+
+              {forceLoginForm && !status.initialized && (
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForceLoginForm(false);
+                      setError('');
+                    }}
+                    className="text-xs font-medium text-teal-800 hover:text-teal-950 underline underline-offset-2"
+                  >
+                    ← පද්ධති ආරම්භක පිටුවට ආපසු යන්න · Back to First-Run Setup
+                  </button>
+                </div>
+              )}
 
               {status.mode === 'sandbox' && (
                 <div className="pt-4 mt-4 border-t border-slate-200">

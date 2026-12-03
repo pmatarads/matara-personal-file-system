@@ -159,6 +159,7 @@ export interface SystemStatusInfo {
   mode: 'gas' | 'sandbox';
   gasUrl: string;
   totalStaffCount: number;
+  gasVersion?: string;
 }
 
 export interface StaffDocumentLink {

@@ -54,16 +54,20 @@ export const pfmsApi = {
   async getStatus(): Promise<SystemStatusInfo> {
     const gasUrl = getConfiguredGasUrl();
     if (gasUrl && isValidGasUrl(gasUrl)) {
-      const res = await callGas<{ ok: boolean; initialized: boolean; totalStaffCount: number; message?: string }>(
-        gasUrl,
-        { action: 'status' }
-      );
+      const res = await callGas<{
+        ok: boolean;
+        initialized: boolean;
+        totalStaffCount: number;
+        version?: string;
+        message?: string;
+      }>(gasUrl, { action: 'status' });
       if (!res.ok) throw new Error(res.message || 'Unable to connect to Google Apps Script.');
       return {
         initialized: res.initialized,
         mode: 'gas',
         gasUrl,
         totalStaffCount: res.totalStaffCount || 0,
+        gasVersion: res.version,
       };
     }
     const local = sandboxApi.getStatus();
