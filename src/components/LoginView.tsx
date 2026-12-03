@@ -185,15 +185,8 @@ export const LoginView: React.FC<LoginViewProps> = ({
               නවීන පුද්ගලික ලිපිගොනු කළමනාකරණ පද්ධතිය
             </h1>
             <p className="mt-3 text-sm lg:text-base text-slate-200 leading-relaxed">
-              Personal File Management System — භාෂා තුනෙන්ම නිලධාරී වාර්තා, විෂය නිලධාරී පාලනය සහ Google Sheets සජීවී සමමුහුර්තකරණය සඳහා.
+              Smart Personal File Management System — භාෂා තුනෙන්ම නිලධාරී වාර්තා, විෂය නිලධාරී පාලනය
             </p>
-            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-300">
-              <span>Cloudflare Pages</span>
-              <span aria-hidden="true">·</span>
-              <span>Google Apps Script</span>
-              <span aria-hidden="true">·</span>
-              <span>45-Column Staff Register</span>
-            </div>
           </div>
         </div>
       </div>
