@@ -34,6 +34,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [setupNotice, setSetupNotice] = useState('');
   const [imageFailed, setImageFailed] = useState(false);
 
   // First-run bootstrap state
@@ -93,6 +94,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
         await onRefreshStatus();
         setNicNo(normalizeNic(superAdminUsername));
         setPassword('');
+        setSetupNotice('පද්ධතිය සාර්ථකව සැකසුණි! දැන් ඔබේ Super Admin Username හෝ System Admin NIC මගින් පිවිසෙන්න.');
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Setup error.');
@@ -257,6 +259,12 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 </button>
               </div>
             </form>
+          )}
+
+          {setupNotice && (
+            <div className="mt-5 p-3 text-xs text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg">
+              {setupNotice}
+            </div>
           )}
 
           {error && (

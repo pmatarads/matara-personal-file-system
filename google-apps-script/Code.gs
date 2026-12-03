@@ -221,6 +221,7 @@ function handleBootstrap_(ss, req) {
     }
 
     appendAudit_(ss, superUsername, 'Super Admin', 'BOOTSTRAP', superUsername, 'Initialized PFMS system & common password.');
+    SpreadsheetApp.flush();
     return { ok: true };
   } finally {
     lock.releaseLock();
@@ -840,11 +841,13 @@ function getSystemConfig_(ss) {
   const sheet = ss.getSheetByName(CONFIG_SHEET_NAME);
   const res = { initialized: false, commonPassHash: '', commonPassSalt: '' };
   if (!sheet || sheet.getLastRow() < 2) return res;
-  const rows = sheet.getDataRange().getValues();
+  const rows = sheet.getDataRange().getDisplayValues();
   for (var r = 1; r < rows.length; r++) {
-    if (rows[r][0] === 'INITIALIZED') res.initialized = String(rows[r][1]) === 'TRUE';
-    if (rows[r][0] === 'COMMON_PASS_HASH') res.commonPassHash = String(rows[r][1] || '');
-    if (rows[r][0] === 'COMMON_PASS_SALT') res.commonPassSalt = String(rows[r][1] || '');
+    var key = String(rows[r][0] || '').trim().toUpperCase();
+    var val = String(rows[r][1] || '').trim();
+    if (key === 'INITIALIZED') res.initialized = val.toUpperCase() === 'TRUE';
+    if (key === 'COMMON_PASS_HASH') res.commonPassHash = val;
+    if (key === 'COMMON_PASS_SALT') res.commonPassSalt = val;
   }
   return res;
 }
@@ -853,19 +856,19 @@ function getAllAuthMap_(ss) {
   const sheet = ss.getSheetByName(AUTH_SHEET_NAME);
   const map = {};
   if (!sheet || sheet.getLastRow() < 2) return map;
-  const rows = sheet.getDataRange().getValues();
+  const rows = sheet.getDataRange().getDisplayValues();
   for (var r = 1; r < rows.length; r++) {
     const nic = normalizeId_(rows[r][0]);
     if (!nic) continue;
     map[nic] = {
       nicNo: nic,
-      passwordHash: String(rows[r][1] || ''),
-      salt: String(rows[r][2] || ''),
+      passwordHash: String(rows[r][1] || '').trim(),
+      salt: String(rows[r][2] || '').trim(),
       roles: safeJsonParse_(rows[r][3], ['OFFICER']),
       assignedDesignations: safeJsonParse_(rows[r][4], []),
-      mustChangePassword: String(rows[r][5]) !== 'FALSE',
-      isActive: String(rows[r][6]) !== 'FALSE',
-      lastLoginAt: String(rows[r][7] || '')
+      mustChangePassword: String(rows[r][5] || '').trim().toUpperCase() === 'TRUE',
+      isActive: String(rows[r][6] || '').trim().toUpperCase() !== 'FALSE',
+      lastLoginAt: String(rows[r][7] || '').trim()
     };
   }
   return map;
