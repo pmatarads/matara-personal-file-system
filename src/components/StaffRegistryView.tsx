@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   Copy,
@@ -18,6 +18,11 @@ import {
   getLocalizedField,
   hasRole,
 } from '../utils/staffHelpers';
+import {
+  StaffAnalyticsDashboard,
+  UNASSIGNED_DIVISION_KEY,
+  UNSPECIFIED_DESIG_KEY,
+} from './StaffAnalyticsDashboard';
 
 interface StaffRegistryViewProps {
   staffList: StaffRecord[];
@@ -25,6 +30,8 @@ interface StaffRegistryViewProps {
   lang: TrilingualLang;
   loading: boolean;
   loadError?: string;
+  initialDesigFilter?: string;
+  initialDivisionFilter?: string;
   onRefresh?: () => Promise<void>;
   onSelectStaff: (staff: StaffRecord) => void;
   onEditStaff: (staff: StaffRecord) => void;
@@ -37,6 +44,8 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
   lang,
   loading,
   loadError,
+  initialDesigFilter = 'ALL',
+  initialDivisionFilter = 'ALL',
   onRefresh,
   onSelectStaff,
   onEditStaff,
@@ -45,28 +54,63 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
   const ui = getUi(lang);
   const t = ui.registry;
   const [search, setSearch] = useState('');
-  const [desigFilter, setDesigFilter] = useState('ALL');
-  const [divisionFilter, setDivisionFilter] = useState('ALL');
+  const [desigFilter, setDesigFilter] = useState(initialDesigFilter);
+  const [divisionFilter, setDivisionFilter] = useState(initialDivisionFilter);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
+  useEffect(() => {
+    setDesigFilter(initialDesigFilter);
+  }, [initialDesigFilter]);
+
+  useEffect(() => {
+    setDivisionFilter(initialDivisionFilter);
+  }, [initialDivisionFilter]);
+
   const designations = useMemo(
-    () => Array.from(new Set(staffList.map((s) => s.DESIGNATION).filter(Boolean))).sort(),
+    () =>
+      Array.from(
+        new Set(staffList.map((s) => String(s.DESIGNATION || '').trim()).filter(Boolean))
+      ).sort(),
     [staffList]
   );
+  const hasUnspecifiedDesig = useMemo(
+    () => staffList.some((s) => !String(s.DESIGNATION || '').trim()),
+    [staffList]
+  );
+
   const divisions = useMemo(
     () =>
       Array.from(
-        new Set(staffList.map((s) => getLocalizedField(s, lang, 'DIVISION')).filter(Boolean))
+        new Set(
+          staffList
+            .map((s) => String(getLocalizedField(s, lang, 'DIVISION') || '').trim())
+            .filter(Boolean)
+        )
       ).sort(),
+    [staffList, lang]
+  );
+  const hasUnassignedDivision = useMemo(
+    () => staffList.some((s) => !String(getLocalizedField(s, lang, 'DIVISION') || '').trim()),
     [staffList, lang]
   );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return staffList.filter((s) => {
-      if (desigFilter !== 'ALL' && s.DESIGNATION !== desigFilter) return false;
-      const divName = getLocalizedField(s, lang, 'DIVISION');
-      if (divisionFilter !== 'ALL' && divName !== divisionFilter) return false;
+      const rawDesig = String(s.DESIGNATION || '').trim();
+      if (desigFilter === UNSPECIFIED_DESIG_KEY) {
+        if (rawDesig !== '') return false;
+      } else if (desigFilter !== 'ALL' && rawDesig !== desigFilter) {
+        return false;
+      }
+
+      const divName = String(getLocalizedField(s, lang, 'DIVISION') || '').trim();
+      if (divisionFilter === UNASSIGNED_DIVISION_KEY) {
+        if (divName !== '') return false;
+      } else if (divisionFilter !== 'ALL' && divName !== divisionFilter) {
+        return false;
+      }
+
       if (!q) return true;
       return (
         String(s.FULL_NAME || '').toLowerCase().includes(q) ||
@@ -75,7 +119,8 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
         String(s.NIC_NO || '').toLowerCase().includes(q) ||
         String(s.STAFF_ID || '').toLowerCase().includes(q) ||
         String(s.PERSONAL_FILE_NO || '').toLowerCase().includes(q) ||
-        String(s.DESIGNATION || '').toLowerCase().includes(q)
+        rawDesig.toLowerCase().includes(q) ||
+        divName.toLowerCase().includes(q)
       );
     });
   }, [staffList, search, desigFilter, divisionFilter, lang]);
@@ -154,6 +199,22 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
         </div>
       )}
 
+      {/* Smart Column Chart Analytics Dashboard */}
+      <StaffAnalyticsDashboard
+        staffList={staffList}
+        currentUser={currentUser}
+        lang={lang}
+        loading={loading}
+        activeDesigFilter={desigFilter}
+        activeDivisionFilter={divisionFilter}
+        onSelectDesignation={setDesigFilter}
+        onSelectDivision={setDivisionFilter}
+        onClearFilters={() => {
+          setDesigFilter('ALL');
+          setDivisionFilter('ALL');
+        }}
+      />
+
       {/* Filter Bar */}
       <div className="no-print grid grid-cols-1 md:grid-cols-12 gap-3 glass-panel p-3.5 rounded-2xl">
         <div className="md:col-span-6 relative">
@@ -178,6 +239,9 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
                 {d}
               </option>
             ))}
+            {hasUnspecifiedDesig && (
+              <option value={UNSPECIFIED_DESIG_KEY}>{ui.dashboard.unspecifiedDesig}</option>
+            )}
           </select>
         </div>
         <div className="md:col-span-3">
@@ -192,6 +256,9 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
                 {div}
               </option>
             ))}
+            {hasUnassignedDivision && (
+              <option value={UNASSIGNED_DIVISION_KEY}>{ui.dashboard.unassignedLabel}</option>
+            )}
           </select>
         </div>
       </div>

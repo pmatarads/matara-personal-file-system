@@ -46,6 +46,38 @@ export interface UiStrings {
     visibilityShield: string;
     hiddenValue: string;
   };
+  dashboard: {
+    titleAll: string;
+    titleScoped: string;
+    subtitleAll: (roleLabel: string) => string;
+    subtitleScoped: (scopeText: string) => string;
+    showCharts: string;
+    hideCharts: string;
+    kpiTotalOfficers: string;
+    kpiScopedOfficers: string;
+    kpiDesignations: string;
+    kpiBranches: string;
+    kpiPermanent: string;
+    kpiBranchRecorded: (assigned: number, total: number) => string;
+    byDesignationTitle: string;
+    byDesignationSub: (shown: number, total: number) => string;
+    byBranchTitle: string;
+    byBranchSub: (namedCount: number, unassignedCount: number) => string;
+    top8: string;
+    top12: string;
+    showAll: string;
+    showUnassigned: string;
+    namedOnly: string;
+    unassignedLabel: string;
+    unspecifiedDesig: string;
+    officersUnit: string;
+    clickToFilterHint: string;
+    activeFilterPrefix: string;
+    clearChartFilter: string;
+    noBranchDataHint: string;
+    noChartData: string;
+    openInRegistry: string;
+  };
   registry: {
     title: string;
     subtitleScope: string;
@@ -302,6 +334,38 @@ const SI: UiStrings = {
     backendMode: 'දත්ත ගබඩා ක්‍රමය',
     visibilityShield: 'ආරක්ෂණ ආවරණය',
     hiddenValue: 'SysAdmin ට නොපෙනේ',
+  },
+  dashboard: {
+    titleAll: 'මුළු නිලධාරී සංඛ්‍යාලේඛන පුවරුව',
+    titleScoped: 'විෂය නිලධාරී නිලධාරී සංඛ්‍යාලේඛන පුවරුව',
+    subtitleAll: (roleLabel) => `${roleLabel} · මාතර ප්‍රාදේශීය ලේකම් කාර්යාලයේ සමස්ත නිලධාරී තොරතුරු`,
+    subtitleScoped: (scopeText) => `ඔබට අදාළ තනතුරු විෂය පථය: ${scopeText}`,
+    showCharts: 'ප්‍රස්තාර පෙන්වන්න',
+    hideCharts: 'ප්‍රස්තාර හකුළන්න',
+    kpiTotalOfficers: 'මුළු නිලධාරී සංඛ්‍යාව',
+    kpiScopedOfficers: 'ඔබට අදාළ නිලධාරීන්',
+    kpiDesignations: 'තනතුරු වර්ග ගණන',
+    kpiBranches: 'සක්‍රීය අංශ (Branches)',
+    kpiPermanent: 'ස්ථිර සේවා නිලධාරීන්',
+    kpiBranchRecorded: (assigned, total) => `${total} න් ${assigned} කට අංශය සටහන් කර ඇත`,
+    byDesignationTitle: 'තනතුර අනුව නිලධාරී සංඛ්‍යාව',
+    byDesignationSub: (shown, total) => `තනතුරු ${total} කින් ${shown} ක් පෙන්වයි`,
+    byBranchTitle: 'අංශය (Branch) අනුව නිලධාරී සංඛ්‍යාව',
+    byBranchSub: (namedCount, unassignedCount) => `නම් කළ අංශ ${namedCount} · අංශය සටහන් නොකළ ${unassignedCount}`,
+    top8: 'ප්‍රධාන 8',
+    top12: 'ප්‍රධාන 12',
+    showAll: 'සියල්ල',
+    showUnassigned: 'සටහන් නොකළ අයද පෙන්වන්න',
+    namedOnly: 'නම් කළ අංශ පමණක්',
+    unassignedLabel: 'අංශය සඳහන් නොකළ',
+    unspecifiedDesig: 'තනතුර සඳහන් නොකළ',
+    officersUnit: 'දෙනෙකි',
+    clickToFilterHint: 'ලේඛනය පෙරහන් කිරීමට තීරුව මත ක්ලික් කරන්න',
+    activeFilterPrefix: 'තෝරාගත් පෙරහන:',
+    clearChartFilter: 'පෙරහන ඉවත් කරන්න',
+    noBranchDataHint: 'තෝරාගත් නිලධාරීන් සඳහා අංශ නාම (Division) තවම සටහන් කර නොමැත.',
+    noChartData: 'ප්‍රස්තාර ගත කිරීමට නිලධාරී දත්ත නොමැත.',
+    openInRegistry: 'ලේඛනයේ බලන්න',
   },
   registry: {
     title: 'නිලධාරී පුද්ගලික ලිපිගොනු ලේඛනය',
@@ -586,6 +650,38 @@ const TA: UiStrings = {
     visibilityShield: 'பாதுகாப்பு கவசம்',
     hiddenValue: 'SysAdmin-க்குத் தெரியாது',
   },
+  dashboard: {
+    titleAll: 'மொத்த உத்தியோகத்தர் புள்ளிவிவரப் பலகம்',
+    titleScoped: 'விடய உத்தியோகத்தர் புள்ளிவிவரப் பலகம்',
+    subtitleAll: (roleLabel) => `${roleLabel} · மாத்தறை பிரதேச செயலகத்தின் அனைத்து உத்தியோகத்தர்களின் விபரம்`,
+    subtitleScoped: (scopeText) => `ஒதுக்கப்பட்ட பதவி வரம்பு: ${scopeText}`,
+    showCharts: 'வரைபடங்களைக் காட்டு',
+    hideCharts: 'வரைபடங்களை மறை',
+    kpiTotalOfficers: 'மொத்த உத்தியோகத்தர்கள்',
+    kpiScopedOfficers: 'உங்கள் வரம்பிலுள்ளோர்',
+    kpiDesignations: 'பதவி வகைகள்',
+    kpiBranches: 'செயலில் உள்ள பிரிவுகள்',
+    kpiPermanent: 'நிரந்தர உத்தியோகத்தர்கள்',
+    kpiBranchRecorded: (assigned, total) => `${total} பேரில் ${assigned} பேருக்கு பிரிவு பதியப்பட்டுள்ளது`,
+    byDesignationTitle: 'பதவி வாரியான உத்தியோகத்தர் எண்ணிக்கை',
+    byDesignationSub: (shown, total) => `${total} பதவிகளில் ${shown} காட்டப்படுகின்றன`,
+    byBranchTitle: 'பிரிவு (Branch) வாரியான உத்தியோகத்தர் எண்ணிக்கை',
+    byBranchSub: (namedCount, unassignedCount) => `பிரிவுகள்: ${namedCount} · பதியப்படாதவை: ${unassignedCount}`,
+    top8: 'முதல் 8',
+    top12: 'முதல் 12',
+    showAll: 'அனைத்தும்',
+    showUnassigned: 'பதியப்படாதவர்களையும் காட்டு',
+    namedOnly: 'பிரிவு உள்ளவை மட்டும்',
+    unassignedLabel: 'பிரிவு குறிப்பிடப்படாதவை',
+    unspecifiedDesig: 'பதவி குறிப்பிடப்படாதவை',
+    officersUnit: 'பேர்',
+    clickToFilterHint: 'கீழே வடிகட்ட நெடுவரிசையைக் கிளிக் செய்க',
+    activeFilterPrefix: 'செயலில் உள்ள வடிகட்டி:',
+    clearChartFilter: 'வடிகட்டியை நீக்கு',
+    noBranchDataHint: 'உத்தியோகத்தர்களுக்கு பிரிவுகள் இன்னும் பதிவு செய்யப்படவில்லை.',
+    noChartData: 'காட்டுவதற்கு தரவு இல்லை.',
+    openInRegistry: 'பதிவேட்டில் திற',
+  },
   registry: {
     title: 'உத்தியோகத்தர் தனிப்பட்ட கோப்பு பதிவேடு',
     subtitleScope: 'உங்களுக்கு ஒதுக்கப்பட்ட பதவி வரம்பு:',
@@ -865,6 +961,38 @@ const EN: UiStrings = {
     backendMode: 'Backend Mode',
     visibilityShield: 'Visibility Shield',
     hiddenValue: 'Hidden from SysAdmin',
+  },
+  dashboard: {
+    titleAll: 'All Office Staff Analytics Dashboard',
+    titleScoped: 'Subject Officer Scope Analytics',
+    subtitleAll: (roleLabel) => `${roleLabel} · Complete Matara Divisional Secretariat staff overview`,
+    subtitleScoped: (scopeText) => `Assigned Designation Scope: ${scopeText}`,
+    showCharts: 'Show Charts',
+    hideCharts: 'Hide Charts',
+    kpiTotalOfficers: 'Total Officers',
+    kpiScopedOfficers: 'Officers in Scope',
+    kpiDesignations: 'Unique Designations',
+    kpiBranches: 'Active Branches',
+    kpiPermanent: 'Permanent Staff',
+    kpiBranchRecorded: (assigned, total) => `${assigned} of ${total} assigned to a branch`,
+    byDesignationTitle: 'Officers by Designation',
+    byDesignationSub: (shown, total) => `Showing ${shown} of ${total} designations`,
+    byBranchTitle: 'Officers by Branch / Division',
+    byBranchSub: (namedCount, unassignedCount) => `${namedCount} named branches · ${unassignedCount} unassigned`,
+    top8: 'Top 8',
+    top12: 'Top 12',
+    showAll: 'All',
+    showUnassigned: 'Include Unassigned',
+    namedOnly: 'Named Branches',
+    unassignedLabel: 'Unassigned Branch',
+    unspecifiedDesig: 'Unspecified Designation',
+    officersUnit: 'officers',
+    clickToFilterHint: 'Click any column bar to filter the list below',
+    activeFilterPrefix: 'Active filter:',
+    clearChartFilter: 'Clear filter',
+    noBranchDataHint: 'No branch / division values are recorded yet for these officers.',
+    noChartData: 'No officer records available to chart.',
+    openInRegistry: 'Open in Registry',
   },
   registry: {
     title: 'Staff Personal File Registry',

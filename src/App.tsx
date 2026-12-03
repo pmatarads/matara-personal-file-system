@@ -25,6 +25,7 @@ import { DeploymentAndIdeasView } from './components/DeploymentAndIdeasView';
 import { HrAlertsView } from './components/HrAlertsView';
 import { LoginView } from './components/LoginView';
 import { RoleManagementView } from './components/RoleManagementView';
+import { StaffAnalyticsDashboard } from './components/StaffAnalyticsDashboard';
 import { StaffDossierView } from './components/StaffDossierView';
 import { StaffEditorModal } from './components/StaffEditorModal';
 import { StaffRegistryView } from './components/StaffRegistryView';
@@ -84,6 +85,8 @@ export default function App() {
   });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [globalNotice, setGlobalNotice] = useState('');
+  const [vaultDesigFilter, setVaultDesigFilter] = useState('ALL');
+  const [vaultDivisionFilter, setVaultDivisionFilter] = useState('ALL');
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -550,6 +553,8 @@ export default function App() {
                 lang={lang}
                 loading={loadingStaff}
                 loadError={staffLoadError}
+                initialDesigFilter={vaultDesigFilter}
+                initialDivisionFilter={vaultDivisionFilter}
                 onRefresh={() => loadStaffRecords(session)}
                 onSelectStaff={(s) => setSelectedStaff(s)}
                 onEditStaff={(s) => setEditingStaff(s)}
@@ -600,33 +605,54 @@ export default function App() {
           )}
 
           {activeTab === 'super_vault' && isSuperAdmin && (
-            <div className="glass-panel rounded-2xl p-6 space-y-4">
-              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                {ui.superVault.title}
-              </h2>
-              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                {ui.superVault.desc}
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-                <div className="p-4 glass-subtle rounded-xl">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{ui.superVault.totalFiles}</p>
-                  <p className="text-xl font-mono font-semibold tabular-nums text-slate-900 dark:text-white mt-1">
-                    {staffList.length}
-                  </p>
-                </div>
-                <div className="p-4 glass-subtle rounded-xl">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{ui.superVault.backendMode}</p>
-                  <p className="text-xl font-semibold text-teal-800 dark:text-teal-300 mt-1">
-                    {session.mode === 'gas' ? ui.liveGoogleSheets : ui.sandboxPreview}
-                  </p>
-                </div>
-                <div className="p-4 glass-subtle rounded-xl">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{ui.superVault.visibilityShield}</p>
-                  <p className="text-xl font-semibold text-slate-900 dark:text-white mt-1">
-                    {ui.superVault.hiddenValue}
-                  </p>
+            <div className="space-y-6">
+              <div className="glass-panel rounded-2xl p-6 space-y-4">
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                  {ui.superVault.title}
+                </h2>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {ui.superVault.desc}
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                  <div className="p-4 glass-subtle rounded-xl">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{ui.superVault.totalFiles}</p>
+                    <p className="text-xl font-mono font-semibold tabular-nums text-slate-900 dark:text-white mt-1">
+                      {staffList.length}
+                    </p>
+                  </div>
+                  <div className="p-4 glass-subtle rounded-xl">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{ui.superVault.backendMode}</p>
+                    <p className="text-xl font-semibold text-teal-800 dark:text-teal-300 mt-1">
+                      {session.mode === 'gas' ? ui.liveGoogleSheets : ui.sandboxPreview}
+                    </p>
+                  </div>
+                  <div className="p-4 glass-subtle rounded-xl">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{ui.superVault.visibilityShield}</p>
+                    <p className="text-xl font-semibold text-slate-900 dark:text-white mt-1">
+                      {ui.superVault.hiddenValue}
+                    </p>
+                  </div>
                 </div>
               </div>
+
+              <StaffAnalyticsDashboard
+                staffList={staffList}
+                currentUser={user}
+                lang={lang}
+                loading={loadingStaff}
+                activeDesigFilter={vaultDesigFilter}
+                activeDivisionFilter={vaultDivisionFilter}
+                onSelectDesignation={setVaultDesigFilter}
+                onSelectDivision={setVaultDivisionFilter}
+                onClearFilters={() => {
+                  setVaultDesigFilter('ALL');
+                  setVaultDivisionFilter('ALL');
+                }}
+                onOpenRegistry={() => {
+                  setSelectedStaff(null);
+                  setActiveTab('registry');
+                }}
+              />
             </div>
           )}
         </main>
