@@ -220,7 +220,7 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
               <p className="font-medium">{error}</p>
               {/data validation/i.test(error) && (
                 <p className="text-[11px] text-red-700 dark:text-red-300">
-                  හේතුව: ඔබේ Google Sheet හි අදාළ cell එකට දමා ඇති Dropdown / Data Validation නීතිය (&quot;Reject input&quot;) මෙම අගයට ඉඩ නොදෙයි. Apps Script නව <span className="font-mono">Code.gs (v2.4)</span> deploy කරන්න, නැතහොත් Google Sheet හි Data → Data validation → &quot;Show a warning&quot; තෝරන්න.
+                  හේතුව: ඔබේ Google Sheet හි අදාළ cell එකට දමා ඇති Dropdown / Data Validation නීතිය (&quot;Reject input&quot;) මෙම අගයට ඉඩ නොදෙයි. Apps Script නව <span className="font-mono">Code.gs (v2.5)</span> deploy කරන්න, නැතහොත් Google Sheet හි Data → Data validation → &quot;Show a warning&quot; තෝරන්න.
                 </p>
               )}
             </div>

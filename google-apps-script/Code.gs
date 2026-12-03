@@ -41,7 +41,7 @@ function doGet(e) {
   return jsonOut_({
     ok: true,
     service: 'Matara DS PFMS',
-    version: '2.4',
+    version: '2.5',
     initialized: config.initialized,
     staffCount: rowCount
   });
@@ -59,7 +59,7 @@ function doPost(e) {
       const staffSheet = getStaffSheet_(ss);
       return jsonOut_({
         ok: true,
-        version: '2.4',
+        version: '2.5',
         initialized: config.initialized,
         totalStaffCount: staffSheet ? Math.max(0, staffSheet.getLastRow() - 1) : 0
       });
@@ -988,10 +988,10 @@ const HEADER_ALIAS_MAP_ = (function () {
   add('GRADE_I_APPOINTMENT_DATE', ['GRADE 1 APPOINTMENT DATE', 'GRADE_1_APPOINTMENT_DATE', 'GRADE I APPOINTMENT']);
   add('GRADE_I_EB_PASS_DATE', ['GRADE 1 EB PASS DATE', 'GRADE_1_EB_PASS_DATE', 'GRADE I EB']);
   add('SUPRA_GRADE_APPOINTMENT_DATE', ['SUPRA GRADE APPOINTMENT', 'SUPRA APPOINTMENT DATE']);
-  add('PREVIOUS_PUBLIC_SERVICE_POSTS_JSON', ['PREVIOUS PUBLIC SERVICE POSTS', 'PREVIOUS_PUBLIC_SERVICE_POSTS']);
-  add('EDUCATION_QUALIFICATIONS_JSON', ['EDUCATION QUALIFICATIONS', 'EDUCATION_QUALIFICATIONS']);
-  add('PREVIOUS_WORKPLACES_JSON', ['PREVIOUS WORKPLACES', 'PREVIOUS_WORKPLACES']);
-  add('FAMILY_INFORMATION_JSON', ['FAMILY INFORMATION', 'FAMILY_INFORMATION']);
+  add('PREVIOUS_PUBLIC_SERVICE_POSTS_JSON', ['PREVIOUS PUBLIC SERVICE POSTS', 'PREVIOUS_PUBLIC_SERVICE_POSTS', 'PREVIOUS PUBLIC SERVICE POST DETAILS', 'PREVIOUS PUBLIC SERVICE POSTS DETAILS']);
+  add('EDUCATION_QUALIFICATIONS_JSON', ['EDUCATION QUALIFICATIONS', 'EDUCATION_QUALIFICATIONS', 'EDUCATION QUALIFICATION', 'EDUCATION_QUALIFICATION']);
+  add('PREVIOUS_WORKPLACES_JSON', ['PREVIOUS WORKPLACES', 'PREVIOUS_WORKPLACES', 'PREVIOUS WORKPLACES DETAILS', 'PREVIOUS WORKPLACE DETAILS']);
+  add('FAMILY_INFORMATION_JSON', ['FAMILY INFORMATION', 'FAMILY_INFORMATION', 'FAMILY INFORMATION DETAILS', 'FAMILY DETAILS']);
   return map;
 })();
 
@@ -1045,6 +1045,7 @@ function readAllStaffRecords_(ss) {
     const row = data[r];
     const rawRow = rawValues[r] || [];
     const rec = {};
+    const populatedCols = {};
     for (var h = 0; h < EXPECTED_HEADERS.length; h++) {
       rec[EXPECTED_HEADERS[h]] = '';
     }
@@ -1058,7 +1059,10 @@ function readAllStaffRecords_(ss) {
       } else {
         cellVal = String(row[c] || '').trim();
       }
-      if (cellVal !== '' || rec[colName] === '' || rec[colName] === undefined) {
+      if (!populatedCols[colName] && cellVal !== '') {
+        rec[colName] = cellVal;
+        populatedCols[colName] = true;
+      } else if (rec[colName] === undefined) {
         rec[colName] = cellVal;
       }
     }
@@ -1072,13 +1076,16 @@ function readAllStaffRecords_(ss) {
 
 function applyRecordToRow_(rowArray, sheetHeaders, record) {
   const out = rowArray.slice();
+  const writtenHeaders = {};
   for (var c = 0; c < sheetHeaders.length; c++) {
     const rawH = String(sheetHeaders[c] || '').trim();
     const canonH = resolveCanonicalHeader_(rawH);
-    if (canonH && Object.prototype.hasOwnProperty.call(record, canonH)) {
-      out[c] = record[canonH] !== undefined && record[canonH] !== null ? String(record[canonH]) : '';
-    } else if (rawH && Object.prototype.hasOwnProperty.call(record, rawH)) {
-      out[c] = record[rawH] !== undefined && record[rawH] !== null ? String(record[rawH]) : '';
+    const targetKey = canonH && Object.prototype.hasOwnProperty.call(record, canonH)
+      ? canonH
+      : (rawH && Object.prototype.hasOwnProperty.call(record, rawH) ? rawH : '');
+    if (targetKey && !writtenHeaders[targetKey]) {
+      out[c] = record[targetKey] !== undefined && record[targetKey] !== null ? String(record[targetKey]) : '';
+      writtenHeaders[targetKey] = true;
     }
   }
   return out;

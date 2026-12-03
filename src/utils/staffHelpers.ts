@@ -102,10 +102,10 @@ const HEADER_ALIAS_LOOKUP = new Map<string, StaffColumnKey>();
   add('GRADE_I_APPOINTMENT_DATE', ['GRADE 1 APPOINTMENT DATE', 'GRADE_1_APPOINTMENT_DATE', 'GRADE I APPOINTMENT']);
   add('GRADE_I_EB_PASS_DATE', ['GRADE 1 EB PASS DATE', 'GRADE_1_EB_PASS_DATE', 'GRADE I EB']);
   add('SUPRA_GRADE_APPOINTMENT_DATE', ['SUPRA GRADE APPOINTMENT', 'SUPRA APPOINTMENT DATE']);
-  add('PREVIOUS_PUBLIC_SERVICE_POSTS_JSON', ['PREVIOUS PUBLIC SERVICE POSTS', 'PREVIOUS_PUBLIC_SERVICE_POSTS']);
-  add('EDUCATION_QUALIFICATIONS_JSON', ['EDUCATION QUALIFICATIONS', 'EDUCATION_QUALIFICATIONS']);
-  add('PREVIOUS_WORKPLACES_JSON', ['PREVIOUS WORKPLACES', 'PREVIOUS_WORKPLACES']);
-  add('FAMILY_INFORMATION_JSON', ['FAMILY INFORMATION', 'FAMILY_INFORMATION']);
+  add('PREVIOUS_PUBLIC_SERVICE_POSTS_JSON', ['PREVIOUS PUBLIC SERVICE POSTS', 'PREVIOUS_PUBLIC_SERVICE_POSTS', 'PREVIOUS PUBLIC SERVICE POST DETAILS', 'PREVIOUS PUBLIC SERVICE POSTS DETAILS']);
+  add('EDUCATION_QUALIFICATIONS_JSON', ['EDUCATION QUALIFICATIONS', 'EDUCATION_QUALIFICATIONS', 'EDUCATION QUALIFICATION', 'EDUCATION_QUALIFICATION']);
+  add('PREVIOUS_WORKPLACES_JSON', ['PREVIOUS WORKPLACES', 'PREVIOUS_WORKPLACES', 'PREVIOUS WORKPLACES DETAILS', 'PREVIOUS WORKPLACE DETAILS']);
+  add('FAMILY_INFORMATION_JSON', ['FAMILY INFORMATION', 'FAMILY_INFORMATION', 'FAMILY INFORMATION DETAILS', 'FAMILY DETAILS']);
 })();
 
 export function resolveCanonicalHeaderKey(rawHeader: string): string {
@@ -207,19 +207,76 @@ export function parsePreviousPosts(raw: string): PreviousPostItem[] {
         remarks: '',
       }));
   }
-  return items.map((item, idx) => {
-    const lk = getNormalizedObjectLookup(item);
-    return {
-      ...item,
-      id: String(item.id || `post-${idx + 1}`),
-      post: pickField(item, lk, ['post', 'designation', 'title', 'position', 'value', 'තනතුර']),
-      department: pickField(item, lk, ['department', 'ministry', 'office', 'institution', 'station', 'දෙපාර්තමේන්තුව', 'ආයතනය']),
-      grade: pickField(item, lk, ['grade', 'class', 'ශ්‍රේණිය']),
-      fromDate: pickField(item, lk, ['fromDate', 'from', 'startDate', 'start', 'සිට']),
-      toDate: pickField(item, lk, ['toDate', 'to', 'endDate', 'end', 'දක්වා']),
-      remarks: pickField(item, lk, ['remarks', 'remark', 'note', 'notes', 'සටහන්']),
-    };
-  });
+  return items
+    .map((item, idx) => {
+      const lk = getNormalizedObjectLookup(item);
+      return {
+        id: String(item.id || `post-${idx + 1}`),
+        post: pickField(item, lk, [
+          'post',
+          'post_si',
+          'post_en',
+          'post_ta',
+          'designation',
+          'designation_si',
+          'designation_en',
+          'title',
+          'position',
+          'value',
+          'තනතුර',
+        ]),
+        department: pickField(item, lk, [
+          'department',
+          'department_si',
+          'department_en',
+          'department_ta',
+          'ministry',
+          'ministry_si',
+          'office',
+          'office_si',
+          'institution',
+          'institution_si',
+          'place_si',
+          'place',
+          'station',
+          'දෙපාර්තමේන්තුව',
+          'ආයතනය',
+        ]),
+        grade: pickField(item, lk, ['grade', 'grade_si', 'grade_en', 'class', 'class_si', 'ශ්‍රේණිය']),
+        fromDate: pickField(item, lk, [
+          'fromDate',
+          'from',
+          'from_si',
+          'appointmentDate',
+          'appointedDate',
+          'startDate',
+          'start',
+          'සිට',
+        ]),
+        toDate: pickField(item, lk, [
+          'toDate',
+          'to',
+          'to_si',
+          'releaseDate',
+          'releasedDate',
+          'endDate',
+          'end',
+          'දක්වා',
+        ]),
+        remarks: pickField(item, lk, [
+          'remarks',
+          'remarks_si',
+          'remarks_en',
+          'remark',
+          'note',
+          'notes',
+          'other_si',
+          'other',
+          'සටහන්',
+        ]),
+      };
+    })
+    .filter((p) => Boolean(p.post || p.department || p.grade || p.fromDate || p.toDate || p.remarks));
 }
 
 export function parseEducation(raw: string): EducationQualificationItem[] {
@@ -238,18 +295,72 @@ export function parseEducation(raw: string): EducationQualificationItem[] {
         stream: '',
       }));
   }
-  return items.map((item, idx) => {
-    const lk = getNormalizedObjectLookup(item);
-    return {
-      ...item,
-      id: String(item.id || `edu-${idx + 1}`),
-      qualification: pickField(item, lk, ['qualification', 'degree', 'exam', 'certificate', 'title', 'value', 'සුදුසුකම']),
-      institution: pickField(item, lk, ['institution', 'university', 'institute', 'school', 'college', 'ආයතනය']),
-      year: pickField(item, lk, ['year', 'completedYear', 'passedYear', 'වර්ෂය']),
-      gradeOrResult: pickField(item, lk, ['gradeOrResult', 'result', 'grade', 'class', 'ප්‍රතිඵලය']),
-      stream: pickField(item, lk, ['stream', 'subject', 'field', 'medium', 'විෂය']),
-    };
-  });
+  return items
+    .map((item, idx) => {
+      const lk = getNormalizedObjectLookup(item);
+      return {
+        id: String(item.id || `edu-${idx + 1}`),
+        qualification: pickField(item, lk, [
+          'qualification',
+          'qualification_si',
+          'qualification_en',
+          'qualification_ta',
+          'level_si',
+          'level_en',
+          'level_ta',
+          'level',
+          'degree',
+          'degree_si',
+          'exam',
+          'exam_si',
+          'certificate',
+          'title',
+          'value',
+          'සුදුසුකම',
+        ]),
+        institution: pickField(item, lk, [
+          'institution',
+          'institution_si',
+          'institution_en',
+          'institution_ta',
+          'university',
+          'university_si',
+          'institute',
+          'institute_si',
+          'school',
+          'school_si',
+          'college',
+          'ආයතනය',
+        ]),
+        year: pickField(item, lk, ['year', 'year_si', 'completedYear', 'passedYear', 'වර්ෂය']),
+        gradeOrResult: pickField(item, lk, [
+          'gradeOrResult',
+          'result',
+          'result_si',
+          'other_si',
+          'other_en',
+          'other',
+          'grade',
+          'grade_si',
+          'class',
+          'ප්‍රතිඵලය',
+        ]),
+        stream: pickField(item, lk, [
+          'stream',
+          'stream_si',
+          'stream_en',
+          'field_si',
+          'field_en',
+          'field_ta',
+          'field',
+          'subject',
+          'subject_si',
+          'medium',
+          'විෂය',
+        ]),
+      };
+    })
+    .filter((e) => Boolean(e.qualification || e.institution || e.year || e.gradeOrResult || e.stream));
 }
 
 export function parseWorkplaces(raw: string): PreviousWorkplaceItem[] {
@@ -268,18 +379,47 @@ export function parseWorkplaces(raw: string): PreviousWorkplaceItem[] {
         duration: '',
       }));
   }
-  return items.map((item, idx) => {
-    const lk = getNormalizedObjectLookup(item);
-    return {
-      ...item,
-      id: String(item.id || `wp-${idx + 1}`),
-      workplace: pickField(item, lk, ['workplace', 'office', 'station', 'department', 'ministry', 'value', 'සේවාස්ථානය']),
-      designation: pickField(item, lk, ['designation', 'post', 'position', 'title', 'තනතුර']),
-      fromDate: pickField(item, lk, ['fromDate', 'from', 'startDate', 'සිට']),
-      toDate: pickField(item, lk, ['toDate', 'to', 'endDate', 'දක්වා']),
-      duration: pickField(item, lk, ['duration', 'period', 'years', 'කාලසීමාව']),
-    };
-  });
+  return items
+    .map((item, idx) => {
+      const lk = getNormalizedObjectLookup(item);
+      return {
+        id: String(item.id || `wp-${idx + 1}`),
+        workplace: pickField(item, lk, [
+          'workplace',
+          'workplace_si',
+          'workplace_en',
+          'workplace_ta',
+          'place_si',
+          'place_en',
+          'place_ta',
+          'place',
+          'office',
+          'office_si',
+          'station',
+          'station_si',
+          'department',
+          'department_si',
+          'ministry',
+          'ministry_si',
+          'value',
+          'සේවාස්ථානය',
+        ]),
+        designation: pickField(item, lk, [
+          'designation',
+          'designation_si',
+          'designation_en',
+          'post',
+          'post_si',
+          'position',
+          'title',
+          'තනතුර',
+        ]),
+        fromDate: pickField(item, lk, ['fromDate', 'from', 'from_si', 'startDate', 'start', 'appointmentDate', 'සිට']),
+        toDate: pickField(item, lk, ['toDate', 'to', 'to_si', 'endDate', 'end', 'releaseDate', 'දක්වා']),
+        duration: pickField(item, lk, ['duration', 'duration_si', 'period', 'years', 'කාලසීමාව']),
+      };
+    })
+    .filter((w) => Boolean(w.workplace || w.designation || w.fromDate || w.toDate || w.duration));
 }
 
 export function parseFamily(raw: string): FamilyMemberItem[] {
@@ -299,19 +439,74 @@ export function parseFamily(raw: string): FamilyMemberItem[] {
         dependent: '',
       }));
   }
-  return items.map((item, idx) => {
-    const lk = getNormalizedObjectLookup(item);
-    return {
-      ...item,
-      id: String(item.id || `fam-${idx + 1}`),
-      name: pickField(item, lk, ['name', 'memberName', 'fullName', 'value', 'නම']),
-      relationship: pickField(item, lk, ['relationship', 'relation', 'type', 'ඥාතිත්වය']),
-      nicOrDob: pickField(item, lk, ['nicOrDob', 'nic', 'dob', 'dateOfBirth', 'age', 'හැඳුනුම්පත']),
-      occupation: pickField(item, lk, ['occupation', 'job', 'profession', 'school', 'රැකියාව']),
-      contactNo: pickField(item, lk, ['contactNo', 'phone', 'mobile', 'tel', 'දුරකථන']),
-      dependent: pickField(item, lk, ['dependent', 'isDependent', 'යැපෙන්නෙක්ද']),
-    };
-  });
+  return items
+    .map((item, idx) => {
+      const lk = getNormalizedObjectLookup(item);
+      const explicitNicOrDob = pickField(item, lk, ['nicOrDob']);
+      const nicVal = pickField(item, lk, ['nic_si', 'nic_en', 'nic', 'nicNo', 'හැඳුනුම්පත']);
+      const dobVal = pickField(item, lk, ['dob', 'dob_si', 'dateOfBirth', 'birthDate', 'age']);
+      const combinedNicOrDob =
+        explicitNicOrDob ||
+        (nicVal && dobVal && nicVal !== dobVal ? `${nicVal} / ${dobVal}` : nicVal || dobVal);
+
+      const explicitOccupation = pickField(item, lk, [
+        'occupation',
+        'occupation_si',
+        'occupation_en',
+        'job',
+        'job_si',
+        'profession',
+        'designation_si',
+        'designation',
+        'school',
+        'school_si',
+        'රැකියාව',
+      ]);
+      const workplaceVal = pickField(item, lk, ['workplace_si', 'workplace_en', 'workplace']);
+      const combinedOccupation =
+        explicitOccupation && workplaceVal && !explicitOccupation.includes(workplaceVal)
+          ? `${explicitOccupation} (${workplaceVal})`
+          : explicitOccupation || workplaceVal;
+
+      return {
+        id: String(item.id || `fam-${idx + 1}`),
+        name: pickField(item, lk, [
+          'name',
+          'name_si',
+          'name_en',
+          'name_ta',
+          'memberName',
+          'fullName',
+          'fullName_si',
+          'value',
+          'නම',
+        ]),
+        relationship: pickField(item, lk, [
+          'relationship',
+          'relationship_si',
+          'relationship_en',
+          'relationship_ta',
+          'relation',
+          'relation_si',
+          'type',
+          'ඥාතිත්වය',
+        ]),
+        nicOrDob: combinedNicOrDob,
+        occupation: combinedOccupation,
+        contactNo: pickField(item, lk, [
+          'contactNo',
+          'contact_si',
+          'phone',
+          'phone_si',
+          'mobile',
+          'mobile_si',
+          'tel',
+          'දුරකථන',
+        ]),
+        dependent: pickField(item, lk, ['dependent', 'dependent_si', 'isDependent', 'යැපෙන්නෙක්ද']),
+      };
+    })
+    .filter((f) => Boolean(f.name || f.relationship || f.nicOrDob || f.occupation || f.contactNo || f.dependent));
 }
 
 /**
@@ -400,12 +595,14 @@ export function parseTsvToStaffRecords(tsv: string): {
     for (let r = 1; r < matrix.length; r++) {
       const row = matrix[r];
       const rec = createEmptyStaffRecord();
+      const populatedKeys = new Set<string>();
       for (let c = 0; c < row.length; c++) {
         const key = firstRowResolved[c] ?? firstRowNormalized[c];
         if (!key) continue;
         const val = String(row[c] ?? '').trim();
-        if (val !== '' || !rec[key]) {
+        if (!populatedKeys.has(key) && val !== '') {
           rec[key] = val;
+          populatedKeys.add(key);
         }
       }
       if (rec.NIC_NO) {
@@ -525,6 +722,7 @@ export function parseDateSafe(dateStr: string | undefined): Date | null {
     const d = new Date(year, month - 1, day);
     return Number.isNaN(d.getTime()) ? null : d;
   }
+  if (!/\d{4}/.test(clean)) return null;
   const parsed = new Date(clean);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
