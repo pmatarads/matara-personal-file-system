@@ -15,6 +15,8 @@ import {
   createEmptyStaffRecord,
   getExtraSheetColumns,
   hasRole,
+  isSecondLanguageExemptDesignation,
+  isSecondLanguageNotApplicable,
   normalizeDateForInput,
   normalizeNic,
   parseEducation,
@@ -287,7 +289,53 @@ export const StaffEditorModal: React.FC<StaffEditorModalProps> = ({
               {renderInput('PROBATION_FROM', 'PROBATION_FROM', 'date')}
               {renderInput('PROBATION_TO', 'PROBATION_TO', 'date')}
               {renderInput('POST_CONFIRMATION_DATE', 'POST_CONFIRMATION_DATE', 'date')}
-              {renderInput('SECOND_LANGUAGE_DATE', 'SECOND_LANGUAGE_DATE', 'date')}
+              {(() => {
+                const rawSecondLang = form.SECOND_LANGUAGE_DATE || '';
+                const isNaSelected = isSecondLanguageNotApplicable(rawSecondLang);
+                const { isoDate, isExactDateOrEmpty } = normalizeDateForInput(
+                  isNaSelected ? '' : rawSecondLang
+                );
+                const desigExempt = isSecondLanguageExemptDesignation(form.DESIGNATION);
+                return (
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                      {getFieldLabel('SECOND_LANGUAGE_DATE', lang, 'SECOND_LANGUAGE_DATE')}
+                    </label>
+                    <select
+                      value={isNaSelected ? 'na' : 'date'}
+                      onChange={(e) => {
+                        if (e.target.value === 'na') {
+                          setField('SECOND_LANGUAGE_DATE', 'අදාළ නොවේ');
+                        } else {
+                          setField('SECOND_LANGUAGE_DATE', '');
+                        }
+                      }}
+                      className="w-full px-3 py-2 text-xs sm:text-sm glass-input rounded-xl"
+                    >
+                      <option value="date">{t.secondLangPassDateOption}</option>
+                      <option value="na">{t.secondLangNotApplicable}</option>
+                    </select>
+                    {!isNaSelected ? (
+                      <input
+                        type={isExactDateOrEmpty ? 'date' : 'text'}
+                        value={isExactDateOrEmpty ? isoDate : rawSecondLang}
+                        onChange={(e) => setField('SECOND_LANGUAGE_DATE', e.target.value)}
+                        placeholder={isExactDateOrEmpty ? '' : 'YYYY-MM-DD'}
+                        className="w-full px-3 py-2 text-xs sm:text-sm glass-input rounded-xl"
+                      />
+                    ) : (
+                      <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
+                        {t.secondLangExemptHint}
+                      </p>
+                    )}
+                    {!isNaSelected && desigExempt && (
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {t.secondLangExemptHint}
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
               {renderInput('සමත් වූ කඩඉම් විභාගය', 'සමත් වූ කඩඉම් විභාගය')}
               {renderInput('වැන්දඹු හා අනත්දරු විශ්‍රාම වැටුප් අංකය', 'වැන්දඹු හා අනත්දරු විශ්‍රාම වැටුප් අංකය')}
               {renderInput('GRADE_III_APPOINTMENT_DATE', 'GRADE_III_APPOINTMENT_DATE', 'date')}

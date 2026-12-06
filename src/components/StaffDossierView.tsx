@@ -34,6 +34,8 @@ import {
   formatWhatsAppLink,
   getExtraSheetColumns,
   getLocalizedField,
+  isSecondLanguageExemptDesignation,
+  isSecondLanguageNotApplicable,
   normalizeNic,
   parseDateSafe,
   parseEducation,
@@ -193,7 +195,14 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
     { label: t.milestoneLabels.confirmation, date: staff.POST_CONFIRMATION_DATE },
     { label: t.milestoneLabels.grade3App, date: staff.GRADE_III_APPOINTMENT_DATE },
     { label: t.milestoneLabels.grade3Eb, date: staff.GRADE_III_EB_PASS_DATE },
-    { label: t.milestoneLabels.secondLang, date: staff.SECOND_LANGUAGE_DATE },
+    {
+      label: t.milestoneLabels.secondLang,
+      date:
+        isSecondLanguageNotApplicable(staff.SECOND_LANGUAGE_DATE) ||
+        (!staff.SECOND_LANGUAGE_DATE.trim() && isSecondLanguageExemptDesignation(staff.DESIGNATION))
+          ? ui.editor.secondLangNotApplicable
+          : staff.SECOND_LANGUAGE_DATE,
+    },
     { label: t.milestoneLabels.grade2App, date: staff.GRADE_II_APPOINTMENT_DATE },
     { label: t.milestoneLabels.grade2Eb, date: staff.GRADE_II_EB_PASS_DATE },
     { label: t.milestoneLabels.grade1App, date: staff.GRADE_I_APPOINTMENT_DATE },
