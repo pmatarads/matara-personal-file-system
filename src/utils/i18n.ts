@@ -100,6 +100,8 @@ export interface UiStrings {
     viewFileTooltip: string;
     editRecordTooltip: string;
     copyRowTooltip: string;
+    callTooltip: string;
+    whatsappTooltip: string;
   };
   dossier: {
     backToRegistry: string;
@@ -156,6 +158,12 @@ export interface UiStrings {
     saveLink: string;
     noDocs: string;
     openDrive: string;
+    docDeleteSubjectOnlyHint: string;
+    subjectOfficerTitle: string;
+    subjectOfficerDesc: string;
+    loadingSubjectOfficers: string;
+    noSubjectOfficerAssigned: string;
+    noPhoneRecorded: string;
     signPrepared: string;
     signChecked: string;
     signHead: string;
@@ -389,6 +397,8 @@ const SI: UiStrings = {
     viewFileTooltip: 'සම්පූර්ණ ලිපිගොනුව බලන්න',
     editRecordTooltip: 'තොරතුරු සංස්කරණය කරන්න',
     copyRowTooltip: 'Google Sheet පේළියක් ලෙස Copy කරන්න',
+    callTooltip: 'දුරකථන ඇමතුමක් ගන්න',
+    whatsappTooltip: 'WhatsApp පණිවිඩයක් යවන්න',
   },
   dossier: {
     backToRegistry: 'ලේඛනයට ආපසු',
@@ -445,6 +455,12 @@ const SI: UiStrings = {
     saveLink: 'සබැඳිය සුරකින්න',
     noDocs: 'ස්කෑන් කළ Google Drive ලේඛන තවම සම්බන්ධ කර නොමැත.',
     openDrive: 'Drive විවෘත කරන්න',
+    docDeleteSubjectOnlyHint: 'ඔබට Google Drive ලේඛන සබැඳි එක් කළ හැකිය. එක් කළ ලේඛන මකා දැමීමට හැක්කේ අදාළ විෂය නිලධාරියාට පමණි.',
+    subjectOfficerTitle: 'ඔබේ විෂය නිලධාරී සම්බන්ධතා',
+    subjectOfficerDesc: 'ලිපිගොනු සංශෝධන හෝ විමසීම් සඳහා අදාළ විෂය නිලධාරියාට සෘජුවම අමතන්න හෝ WhatsApp පණිවිඩයක් යවන්න.',
+    loadingSubjectOfficers: 'විෂය නිලධාරී තොරතුරු පූරණය වෙමින් පවතී...',
+    noSubjectOfficerAssigned: 'ඔබේ තනතුර සඳහා විෂය නිලධාරියෙකු තවමත් පවරා නොමැත.',
+    noPhoneRecorded: 'දුරකථන අංකය සටහන් කර නොමැත',
     signPrepared: 'සකස් කළේ (විෂය නිලධාරී)',
     signChecked: 'පරීක්ෂා කළේ (පරිපාලන නිලධාරී)',
     signHead: 'ප්‍රාදේශීය ලේකම් — මාතර',
@@ -704,6 +720,8 @@ const TA: UiStrings = {
     viewFileTooltip: 'முழு கோப்பைப் பார்',
     editRecordTooltip: 'தகவலைத் திருத்து',
     copyRowTooltip: 'Google Sheet வரிசையாக நகலெடு',
+    callTooltip: 'தொலைபேசி அழைப்பு',
+    whatsappTooltip: 'WhatsApp செய்தி அனுப்பு',
   },
   dossier: {
     backToRegistry: 'பதிவேட்டிற்குத் திரும்பு',
@@ -760,6 +778,12 @@ const TA: UiStrings = {
     saveLink: 'இணைப்பை சேமி',
     noDocs: 'Google Drive ஆவணங்கள் இன்னும் இணைக்கப்படவில்லை.',
     openDrive: 'Drive திற',
+    docDeleteSubjectOnlyHint: 'நீங்கள் Google Drive ஆவண இணைப்புகளைச் சேர்க்கலாம். இணைக்கப்பட்ட ஆவணங்களை விடய உத்தியோகத்தரால் மட்டுமே நீக்க முடியும்.',
+    subjectOfficerTitle: 'உங்கள் விடய உத்தியோகத்தர் தொடர்பு',
+    subjectOfficerDesc: 'தனிப்பட்ட கோப்பு விபரங்கள் குறித்து உங்கள் விடய உத்தியோகத்தரை நேரடியாக அழைக்கவும் அல்லது WhatsApp செய்தி அனுப்பவும்.',
+    loadingSubjectOfficers: 'விடய உத்தியோகத்தர் விபரங்கள் ஏற்றப்படுகின்றன...',
+    noSubjectOfficerAssigned: 'உங்கள் பதவிக்கு இன்னும் விடய உத்தியோகத்தர் ஒதுக்கப்படவில்லை.',
+    noPhoneRecorded: 'தொலைபேசி இலக்கம் பதியப்படவில்லை',
     signPrepared: 'தயாரித்தது (விடய உத்தியோகத்தர்)',
     signChecked: 'சரிபார்த்தது (நிருவாக உத்தியோகத்தர்)',
     signHead: 'பிரதேச செயலாளர் — மாத்தறை',
@@ -1016,6 +1040,8 @@ const EN: UiStrings = {
     viewFileTooltip: 'View Full Personal File',
     editRecordTooltip: 'Edit Record',
     copyRowTooltip: 'Copy as Google Sheet Row (TSV)',
+    callTooltip: 'Call Officer',
+    whatsappTooltip: 'Send WhatsApp Message',
   },
   dossier: {
     backToRegistry: 'Back to Registry',
@@ -1072,6 +1098,12 @@ const EN: UiStrings = {
     saveLink: 'Save Link',
     noDocs: 'No scanned Google Drive links attached yet.',
     openDrive: 'Open Drive',
+    docDeleteSubjectOnlyHint: 'You can attach Google Drive document links to your file. Only your assigned Subject Officer can remove attached links.',
+    subjectOfficerTitle: 'Your Assigned Subject Officer',
+    subjectOfficerDesc: 'Contact your Subject Officer directly by phone or WhatsApp regarding personal file updates.',
+    loadingSubjectOfficers: 'Loading Subject Officer contact details...',
+    noSubjectOfficerAssigned: 'No Subject Officer is currently assigned to your designation.',
+    noPhoneRecorded: 'No phone number recorded',
     signPrepared: 'Prepared by (Subject Officer)',
     signChecked: 'Checked by (Administrative Officer)',
     signHead: 'Divisional Secretary — Matara',

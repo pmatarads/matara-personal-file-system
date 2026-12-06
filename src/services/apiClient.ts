@@ -4,6 +4,7 @@ import {
   RoleType,
   StaffDocumentLink,
   StaffRecord,
+  SubjectOfficerContact,
   SystemStatusInfo,
   UserAccount,
 } from '../types/staff';
@@ -279,5 +280,19 @@ export const pfmsApi = {
       });
     }
     return sandboxApi.deleteStaffDoc(session.token, nicNo, docId);
+  },
+
+  async getSubjectOfficers(
+    session: AuthSession,
+    designation?: string
+  ): Promise<{ ok: boolean; subjectOfficers?: SubjectOfficerContact[]; message?: string }> {
+    if (session.mode === 'gas') {
+      return callGas(getConfiguredGasUrl(), {
+        action: 'getSubjectOfficers',
+        token: session.token,
+        designation,
+      });
+    }
+    return sandboxApi.getSubjectOfficers(session.token, designation);
   },
 };

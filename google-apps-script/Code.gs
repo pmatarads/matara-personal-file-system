@@ -41,7 +41,7 @@ function doGet(e) {
   return jsonOut_({
     ok: true,
     service: 'Matara DS PFMS',
-    version: '2.5',
+    version: '2.6',
     initialized: config.initialized,
     staffCount: rowCount
   });
@@ -59,7 +59,7 @@ function doPost(e) {
       const staffSheet = getStaffSheet_(ss);
       return jsonOut_({
         ok: true,
-        version: '2.5',
+        version: '2.6',
         initialized: config.initialized,
         totalStaffCount: staffSheet ? Math.max(0, staffSheet.getLastRow() - 1) : 0
       });
@@ -110,6 +110,8 @@ function doPost(e) {
         return jsonOut_(handleAddStaffDoc_(ss, liveAuth, req));
       case 'deleteStaffDoc':
         return jsonOut_(handleDeleteStaffDoc_(ss, liveAuth, req));
+      case 'getSubjectOfficers':
+        return jsonOut_(handleGetSubjectOfficers_(ss, liveAuth, req.designation));
       default:
         return jsonOut_({ ok: false, error: 'UNKNOWN_ACTION', message: 'Unsupported action: ' + action });
     }
@@ -615,8 +617,10 @@ function handleAddStaffDoc_(ss, authRec, req) {
 
   const staffMap = getStaffMapByNic_(ss);
   const targetStaff = staffMap[nic];
-  if (!targetStaff || !canManageDesignation_(authRec, targetStaff.DESIGNATION)) {
-    return { ok: false, error: 'FORBIDDEN', message: 'Only authorized administrators or assigned Subject Officers can attach documents.' };
+  const isOwner = authRec.nicNo === nic;
+  const isManager = targetStaff && canManageDesignation_(authRec, targetStaff.DESIGNATION);
+  if (!isOwner && !isManager) {
+    return { ok: false, error: 'FORBIDDEN', message: 'Only the officer or authorized Subject Officers / Administrators can attach documents.' };
   }
 
   ensureHiddenSheets_(ss);
@@ -640,8 +644,8 @@ function handleDeleteStaffDoc_(ss, authRec, req) {
   const nic = normalizeId_(req.nicNo);
   const staffMap = getStaffMapByNic_(ss);
   const targetStaff = staffMap[nic];
-  if (!targetStaff || !canManageDesignation_(authRec, targetStaff.DESIGNATION)) {
-    return { ok: false, error: 'FORBIDDEN', message: 'Not authorized to remove document links.' };
+  if (!targetStaff || !isSubjectOfficerForDesignation_(authRec, targetStaff.DESIGNATION)) {
+    return { ok: false, error: 'FORBIDDEN', message: 'Only the assigned Subject Officer can delete document links.' };
   }
 
   const sheet = ss.getSheetByName(DOCS_SHEET_NAME);
@@ -655,6 +659,54 @@ function handleDeleteStaffDoc_(ss, authRec, req) {
     }
   }
   return { ok: true };
+}
+
+function handleGetSubjectOfficers_(ss, authRec, requestedDesignation) {
+  const staffMap = getStaffMapByNic_(ss);
+  const callerStaff = staffMap[authRec.nicNo];
+  const roles = authRec.roles || [];
+  const isPrivileged = roles.indexOf('SUPER_ADMIN') !== -1 ||
+    roles.indexOf('SYSTEM_ADMIN') !== -1 ||
+    roles.indexOf('ADMIN_VIEWER') !== -1;
+
+  const targetDesig = isPrivileged && requestedDesignation
+    ? String(requestedDesignation).trim()
+    : String((callerStaff && callerStaff.DESIGNATION) || '').trim();
+
+  if (!targetDesig) {
+    return { ok: true, subjectOfficers: [] };
+  }
+  const targetDesigLower = targetDesig.toLowerCase();
+  const authMap = getAllAuthMap_(ss);
+  const subjectOfficers = [];
+  const authKeys = Object.keys(authMap);
+
+  for (var i = 0; i < authKeys.length; i++) {
+    const nic = authKeys[i];
+    const rec = authMap[nic];
+    if (!rec || rec.isActive === false) continue;
+    const recRoles = rec.roles || [];
+    if (recRoles.indexOf('SUPER_ADMIN') !== -1) continue;
+    if (recRoles.indexOf('SUBJECT_OFFICER') === -1) continue;
+
+    const assigned = (rec.assignedDesignations || []).map(function (d) { return String(d || '').trim().toLowerCase(); });
+    if (assigned.indexOf('*') === -1 && assigned.indexOf(targetDesigLower) === -1) continue;
+
+    const profile = staffMap[nic];
+    subjectOfficers.push({
+      nicNo: nic,
+      staffId: profile ? String(profile.STAFF_ID || '') : '',
+      fullName: profile ? String(profile.FULL_NAME || profile.FULL_NAME_ENGLISH || nic) : nic,
+      fullNameEnglish: profile ? String(profile.FULL_NAME_ENGLISH || '') : '',
+      fullNameTamil: profile ? String(profile.FULL_NAME_TAMIL || '') : '',
+      designation: profile ? String(profile.DESIGNATION || '') : '',
+      division: profile ? String(profile.DIVISION || profile.DIVISION_ENGLISH || '') : '',
+      phoneNo: profile ? String(profile.PHONE_NO || '') : '',
+      whatsappNo: profile ? String(profile.WHATSAPP_NO || profile.PHONE_NO || '') : ''
+    });
+  }
+
+  return { ok: true, subjectOfficers: subjectOfficers };
 }
 
 /* -------------------- ROLE MANAGEMENT & TRANSFER -------------------- */
@@ -1104,6 +1156,11 @@ function getStaffMapByNic_(ss) {
 function canManageDesignation_(authRec, designation) {
   const roles = authRec.roles || [];
   if (roles.indexOf('SUPER_ADMIN') !== -1 || roles.indexOf('SYSTEM_ADMIN') !== -1) return true;
+  return isSubjectOfficerForDesignation_(authRec, designation);
+}
+
+function isSubjectOfficerForDesignation_(authRec, designation) {
+  const roles = authRec.roles || [];
   if (roles.indexOf('SUBJECT_OFFICER') === -1) return false;
   const assigned = (authRec.assignedDesignations || []).map(function (d) { return d.trim().toLowerCase(); });
   if (assigned.indexOf('*') !== -1) return true;

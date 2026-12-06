@@ -172,3 +172,15 @@ export interface StaffDocumentLink {
   addedAt: string;
 }
 
+export interface SubjectOfficerContact {
+  nicNo: string;
+  staffId: string;
+  fullName: string;
+  fullNameEnglish?: string;
+  fullNameTamil?: string;
+  designation: string;
+  division?: string;
+  phoneNo: string;
+  whatsappNo: string;
+}
+

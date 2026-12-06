@@ -4,6 +4,7 @@ import {
   RoleType,
   StaffDocumentLink,
   StaffRecord,
+  SubjectOfficerContact,
   UserAccount,
 } from '../types/staff';
 import { normalizeNic } from '../utils/staffHelpers';
@@ -149,12 +150,16 @@ function getCaller(token: string): { auth: SandboxAuthRecord; staff?: StaffRecor
   return { auth, staff };
 }
 
-function canManageDesig(auth: SandboxAuthRecord, designation: string): boolean {
-  if (auth.roles.includes('SUPER_ADMIN') || auth.roles.includes('SYSTEM_ADMIN')) return true;
+function isSubjectOfficerForDesig(auth: SandboxAuthRecord, designation: string): boolean {
   if (!auth.roles.includes('SUBJECT_OFFICER')) return false;
   const assigned = (auth.assignedDesignations || []).map((d) => d.trim().toLowerCase());
   if (assigned.includes('*')) return true;
   return assigned.includes(String(designation || '').trim().toLowerCase());
+}
+
+function canManageDesig(auth: SandboxAuthRecord, designation: string): boolean {
+  if (auth.roles.includes('SUPER_ADMIN') || auth.roles.includes('SYSTEM_ADMIN')) return true;
+  return isSubjectOfficerForDesig(auth, designation);
 }
 
 export const sandboxApi = {
@@ -746,8 +751,10 @@ export const sandboxApi = {
     if (!caller) return { ok: false, message: 'Session expired.' };
     const nic = normalizeNic(targetNic);
     const staff = readStaffStore().find((s) => normalizeNic(s.NIC_NO) === nic);
-    if (!staff || !canManageDesig(caller.auth, staff.DESIGNATION)) {
-      return { ok: false, message: 'Only authorized administrators or assigned Subject Officers can attach documents.' };
+    const isOwner = caller.auth.nicNo === nic;
+    const isManager = staff ? canManageDesig(caller.auth, staff.DESIGNATION) : false;
+    if (!isOwner && !isManager) {
+      return { ok: false, message: 'Only the officer or authorized Subject Officers / Administrators can attach documents.' };
     }
     let parsedUrl: URL;
     try {
@@ -781,14 +788,62 @@ export const sandboxApi = {
     if (!caller) return { ok: false, message: 'Session expired.' };
     const nic = normalizeNic(targetNic);
     const staff = readStaffStore().find((s) => normalizeNic(s.NIC_NO) === nic);
-    if (!staff || !canManageDesig(caller.auth, staff.DESIGNATION)) {
-      return { ok: false, message: 'Forbidden.' };
+    if (!staff || !isSubjectOfficerForDesig(caller.auth, staff.DESIGNATION)) {
+      return { ok: false, message: 'Only the assigned Subject Officer can delete document links.' };
     }
     const raw = localStorage.getItem(STORAGE_DOCS_KEY);
     const allDocs: StaffDocumentLink[] = raw ? (JSON.parse(raw) as StaffDocumentLink[]) : [];
     const filtered = allDocs.filter((d) => !(d.id === docId && normalizeNic(d.nicNo) === nic));
     localStorage.setItem(STORAGE_DOCS_KEY, JSON.stringify(filtered));
     return { ok: true };
+  },
+
+  getSubjectOfficers(token: string, requestedDesignation?: string) {
+    const caller = getCaller(token);
+    if (!caller) return { ok: false, message: 'Session expired.' };
+    const isPrivileged =
+      caller.auth.roles.includes('SUPER_ADMIN') ||
+      caller.auth.roles.includes('SYSTEM_ADMIN') ||
+      caller.auth.roles.includes('ADMIN_VIEWER');
+
+    const targetDesig = (
+      isPrivileged && requestedDesignation
+        ? requestedDesignation
+        : caller.staff?.DESIGNATION || ''
+    ).trim();
+
+    if (!targetDesig) {
+      return { ok: true, subjectOfficers: [] as SubjectOfficerContact[] };
+    }
+
+    const targetLower = targetDesig.toLowerCase();
+    const authMap = readAuthStore();
+    const staff = readStaffStore();
+    const subjectOfficers: SubjectOfficerContact[] = [];
+
+    for (const [nic, auth] of Object.entries(authMap)) {
+      if (!auth || !auth.isActive) continue;
+      if (auth.roles.includes('SUPER_ADMIN')) continue;
+      if (!auth.roles.includes('SUBJECT_OFFICER')) continue;
+
+      const assigned = (auth.assignedDesignations || []).map((d) => d.trim().toLowerCase());
+      if (!assigned.includes('*') && !assigned.includes(targetLower)) continue;
+
+      const profile = staff.find((s) => normalizeNic(s.NIC_NO) === nic);
+      subjectOfficers.push({
+        nicNo: nic,
+        staffId: profile?.STAFF_ID || '',
+        fullName: profile?.FULL_NAME || profile?.FULL_NAME_ENGLISH || nic,
+        fullNameEnglish: profile?.FULL_NAME_ENGLISH || '',
+        fullNameTamil: profile?.FULL_NAME_TAMIL || '',
+        designation: profile?.DESIGNATION || '',
+        division: profile?.DIVISION || profile?.DIVISION_ENGLISH || '',
+        phoneNo: profile?.PHONE_NO || '',
+        whatsappNo: profile?.WHATSAPP_NO || profile?.PHONE_NO || '',
+      });
+    }
+
+    return { ok: true, subjectOfficers };
   },
 
   resetSandboxData() {

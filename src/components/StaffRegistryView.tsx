@@ -4,6 +4,8 @@ import {
   Copy,
   Edit3,
   Eye,
+  MessageCircle,
+  Phone,
   Plus,
   Printer,
   RefreshCw,
@@ -15,6 +17,8 @@ import {
   canEditStaffRecord,
   canPrintAllStaff,
   exportStaffToTsv,
+  formatTelHref,
+  formatWhatsAppLink,
   getLocalizedField,
   hasRole,
 } from '../utils/staffHelpers';
@@ -355,6 +359,26 @@ export const StaffRegistryView: React.FC<StaffRegistryViewProps> = ({
                         onClick={(e) => e.stopPropagation()}
                       >
                         <div className="inline-flex items-center gap-1">
+                          {formatTelHref(staff.PHONE_NO) && (
+                            <a
+                              href={formatTelHref(staff.PHONE_NO)}
+                              title={t.callTooltip}
+                              className="p-1.5 text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 hover:bg-white/80 dark:hover:bg-white/10 rounded-lg"
+                            >
+                              <Phone className="w-4 h-4" />
+                            </a>
+                          )}
+                          {formatWhatsAppLink(staff.WHATSAPP_NO || staff.PHONE_NO) && (
+                            <a
+                              href={formatWhatsAppLink(staff.WHATSAPP_NO || staff.PHONE_NO)}
+                              target="_blank"
+                              rel="noreferrer"
+                              title={t.whatsappTooltip}
+                              className="p-1.5 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50/80 dark:hover:bg-emerald-950/40 rounded-lg"
+                            >
+                              <MessageCircle className="w-4 h-4" />
+                            </a>
+                          )}
                           <button
                             type="button"
                             onClick={() => onSelectStaff(staff)}

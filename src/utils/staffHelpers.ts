@@ -841,7 +841,11 @@ export function computeHrAlerts(records: StaffRecord[], referenceDate = new Date
     }
 
     const appDate = parseDateSafe(s.APPOINTMENT_DATE);
-    if (appDate && !s.SECOND_LANGUAGE_DATE.trim()) {
+    if (
+      appDate &&
+      !s.SECOND_LANGUAGE_DATE.trim() &&
+      !isSecondLanguageExemptDesignation(s.DESIGNATION)
+    ) {
       const langDue = new Date(appDate.getFullYear() + 5, appDate.getMonth(), appDate.getDate());
       const daysDelta = Math.round((langDue.getTime() - today.getTime()) / msPerDay);
       if (daysDelta <= 180) {
@@ -865,6 +869,18 @@ export function computeHrAlerts(records: StaffRecord[], referenceDate = new Date
   return alerts.sort((a, b) => a.daysDelta - b.daysDelta);
 }
 
+export function isSecondLanguageExemptDesignation(designation: string | undefined): boolean {
+  const raw = String(designation || '').trim();
+  if (!raw) return false;
+  const normalized = raw.replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
+  if (/ග්‍රාම[\s\-]*නිලධාර[ිී]/u.test(normalized)) return true;
+  if (/\bgrama[\s\-]*niladhari\b/i.test(normalized)) return true;
+  if (/\bgrama[\s\-]*seva\b/i.test(normalized)) return true;
+  if (/^gn$/i.test(normalized)) return true;
+  if (/கிராம[\s\-]*(உத்தியோகத்தர்|சேவகர்)/u.test(normalized)) return true;
+  return false;
+}
+
 export function hasRole(user: UserAccount | null | undefined, role: RoleType): boolean {
   return Boolean(user?.roles?.includes(role));
 }
@@ -880,6 +896,17 @@ export function isStaffUnderSubjectScope(user: UserAccount, staff: StaffRecord):
 export function canEditStaffRecord(user: UserAccount | null | undefined, staff: StaffRecord): boolean {
   if (!user) return false;
   if (hasRole(user, 'SUPER_ADMIN') || hasRole(user, 'SYSTEM_ADMIN')) return true;
+  return isStaffUnderSubjectScope(user, staff);
+}
+
+export function canAttachStaffDoc(user: UserAccount | null | undefined, staff: StaffRecord): boolean {
+  if (!user) return false;
+  if (normalizeNic(user.nicNo) === normalizeNic(staff.NIC_NO)) return true;
+  return canEditStaffRecord(user, staff);
+}
+
+export function canDeleteStaffDoc(user: UserAccount | null | undefined, staff: StaffRecord): boolean {
+  if (!user) return false;
   return isStaffUnderSubjectScope(user, staff);
 }
 
@@ -922,7 +949,20 @@ export function formatRoleLabel(role: RoleType): Record<TrilingualLang, string> 
 export function formatWhatsAppLink(phone: string): string {
   const digits = String(phone || '').replace(/\D/g, '');
   if (!digits) return '';
-  if (digits.startsWith('0')) return `https://wa.me/94${digits.slice(1)}`;
+  if (digits.startsWith('0') && digits.length >= 9) return `https://wa.me/94${digits.slice(1)}`;
+  if (digits.length === 9) return `https://wa.me/94${digits}`;
   if (digits.startsWith('94')) return `https://wa.me/${digits}`;
   return `https://wa.me/${digits}`;
 }
+
+export function formatTelHref(phone: string): string {
+  const trimmed = String(phone || '').trim();
+  if (!trimmed) return '';
+  const digits = trimmed.replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.length === 9 && !trimmed.startsWith('+')) {
+    return `tel:0${digits}`;
+  }
+  return `tel:${trimmed.replace(/[^\d+]/g, '')}`;
+}
+

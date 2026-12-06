@@ -18,18 +18,23 @@ import {
   AuthSession,
   StaffDocumentLink,
   StaffRecord,
+  SubjectOfficerContact,
   TrilingualLang,
   UserAccount,
 } from '../types/staff';
 import { getUi } from '../utils/i18n';
 import {
+  canAttachStaffDoc,
+  canDeleteStaffDoc,
   canEditStaffRecord,
   computeHrAlerts,
   exportStaffToTsv,
   formatDateIso,
+  formatTelHref,
   formatWhatsAppLink,
   getExtraSheetColumns,
   getLocalizedField,
+  normalizeNic,
   parseDateSafe,
   parseEducation,
   parseFamily,
@@ -66,6 +71,10 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
   const [docCategory, setDocCategory] = useState<StaffDocumentLink['category']>('Appointment');
   const [docUrl, setDocUrl] = useState('');
   const [docError, setDocError] = useState('');
+  const [subjectOfficers, setSubjectOfficers] = useState<SubjectOfficerContact[]>([]);
+  const [loadingSubjectOfficers, setLoadingSubjectOfficers] = useState(false);
+
+  const isOwnProfile = normalizeNic(currentUser.nicNo) === normalizeNic(staff.NIC_NO);
 
   useEffect(() => {
     const verificationPayload = [
@@ -90,6 +99,31 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
     loadDocs();
   }, [session.token, staff.NIC_NO]);
 
+  useEffect(() => {
+    let cancelled = false;
+    if (!isOwnProfile) {
+      setSubjectOfficers([]);
+      return;
+    }
+    setLoadingSubjectOfficers(true);
+    pfmsApi
+      .getSubjectOfficers(session, staff.DESIGNATION)
+      .then((res) => {
+        if (!cancelled && res.ok && res.subjectOfficers) {
+          setSubjectOfficers(res.subjectOfficers);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setSubjectOfficers([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingSubjectOfficers(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [session.token, isOwnProfile, staff.DESIGNATION]);
+
   const handleAddDoc = async (e: React.FormEvent) => {
     e.preventDefault();
     setDocError('');
@@ -105,11 +139,18 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
   };
 
   const handleDeleteDoc = async (docId: string) => {
-    await pfmsApi.deleteStaffDoc(session, staff.NIC_NO, docId);
+    setDocError('');
+    const res = await pfmsApi.deleteStaffDoc(session, staff.NIC_NO, docId);
+    if (!res.ok) {
+      setDocError(res.message || 'Only the assigned Subject Officer can delete document links.');
+      return;
+    }
     await loadDocs();
   };
 
   const canEdit = canEditStaffRecord(currentUser, staff);
+  const canAttachDoc = canAttachStaffDoc(currentUser, staff);
+  const canDeleteDoc = canDeleteStaffDoc(currentUser, staff);
   const previousPosts = parsePreviousPosts(staff.PREVIOUS_PUBLIC_SERVICE_POSTS_JSON);
   const education = parseEducation(staff.EDUCATION_QUALIFICATIONS_JSON);
   const workplaces = parseWorkplaces(staff.PREVIOUS_WORKPLACES_JSON);
@@ -127,6 +168,7 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
     ? formatDateIso(new Date(lastInc.getFullYear() + 1, lastInc.getMonth(), lastInc.getDate()))
     : '—';
 
+  const telHref = formatTelHref(staff.PHONE_NO);
   const waUrl = formatWhatsAppLink(staff.WHATSAPP_NO || staff.PHONE_NO);
 
   const handleCopyTsvRow = async () => {
@@ -194,9 +236,9 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {staff.PHONE_NO && (
+          {telHref && (
             <a
-              href={`tel:${staff.PHONE_NO}`}
+              href={telHref}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 glass-subtle rounded-xl hover:bg-white dark:hover:bg-white/15 whitespace-nowrap shrink-0 transition-colors"
             >
               <Phone className="w-3.5 h-3.5" />
@@ -242,6 +284,82 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Assigned Subject Officer Contact Card (Shown on Own Profile) */}
+      {isOwnProfile && (
+        <div className="no-print glass-panel rounded-2xl p-4 sm:p-5 space-y-3">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+              {t.subjectOfficerTitle}
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              {t.subjectOfficerDesc}
+            </p>
+          </div>
+          {loadingSubjectOfficers ? (
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {t.loadingSubjectOfficers}
+            </p>
+          ) : subjectOfficers.length === 0 ? (
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {t.noSubjectOfficerAssigned}
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {subjectOfficers.map((so) => {
+                const soName =
+                  lang === 'en'
+                    ? so.fullNameEnglish || so.fullName
+                    : lang === 'ta'
+                      ? so.fullNameTamil || so.fullName || so.fullNameEnglish
+                      : so.fullName || so.fullNameEnglish;
+                const soTel = formatTelHref(so.phoneNo || so.whatsappNo);
+                const soWa = formatWhatsAppLink(so.whatsappNo || so.phoneNo);
+                return (
+                  <div
+                    key={so.nicNo}
+                    className="p-3.5 glass-subtle rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                        {soName || so.nicNo}
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                        {so.designation || '—'}
+                        {(so.phoneNo || so.whatsappNo)
+                          ? ` · ${so.phoneNo || so.whatsappNo}`
+                          : ` · ${t.noPhoneRecorded}`}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {soTel && (
+                        <a
+                          href={soTel}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white/80 dark:bg-white/10 border border-slate-200/80 dark:border-white/15 rounded-xl hover:bg-white dark:hover:bg-white/20 whitespace-nowrap transition-colors"
+                        >
+                          <Phone className="w-3.5 h-3.5" />
+                          {t.call}
+                        </a>
+                      )}
+                      {soWa && (
+                        <a
+                          href={soWa}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-900 dark:text-emerald-200 bg-emerald-50/90 dark:bg-emerald-900/40 border border-emerald-200/80 dark:border-emerald-500/30 rounded-xl hover:bg-emerald-100 dark:hover:bg-emerald-900/60 whitespace-nowrap transition-colors"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          {t.whatsapp}
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Official Print Letterhead */}
       <div className="glass-panel rounded-2xl p-6 sm:p-8 print:border-0 print:p-0">
@@ -543,11 +661,18 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
           {/* 5. Scanned Personal File Documents (Google Drive Vault) */}
           <section className="no-print">
             <div className="flex items-center justify-between gap-4 mb-3">
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                <FolderOpen className="w-4 h-4 text-teal-800 dark:text-teal-300" />
-                <span>{t.sec5Title} ({docs.length})</span>
-              </h3>
-              {canEdit && (
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                  <FolderOpen className="w-4 h-4 text-teal-800 dark:text-teal-300" />
+                  <span>{t.sec5Title} ({docs.length})</span>
+                </h3>
+                {canAttachDoc && !canDeleteDoc && (
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    {t.docDeleteSubjectOnlyHint}
+                  </p>
+                )}
+              </div>
+              {canAttachDoc && (
                 <button
                   type="button"
                   onClick={() => setShowDocForm(!showDocForm)}
@@ -559,7 +684,7 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
               )}
             </div>
 
-            {showDocForm && canEdit && (
+            {showDocForm && canAttachDoc && (
               <form
                 onSubmit={handleAddDoc}
                 className="mb-4 p-4 glass-subtle rounded-xl grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
@@ -641,7 +766,7 @@ export const StaffDossierView: React.FC<StaffDossierViewProps> = ({
                       >
                         {t.openDrive} <ExternalLink className="w-3 h-3" />
                       </a>
-                      {canEdit && (
+                      {canDeleteDoc && (
                         <button
                           type="button"
                           onClick={() => handleDeleteDoc(d.id)}

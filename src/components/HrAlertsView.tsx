@@ -1,8 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { BellRing, CalendarClock, Check, CheckCircle2, Copy } from 'lucide-react';
+import { BellRing, CalendarClock, Check, CheckCircle2, Copy, MessageCircle, Phone } from 'lucide-react';
 import { HrAlertCategory, StaffRecord, TrilingualLang } from '../types/staff';
 import { getUi } from '../utils/i18n';
-import { computeHrAlerts } from '../utils/staffHelpers';
+import {
+  computeHrAlerts,
+  formatTelHref,
+  formatWhatsAppLink,
+  normalizeNic,
+} from '../utils/staffHelpers';
 
 interface HrAlertsViewProps {
   staffList: StaffRecord[];
@@ -15,9 +20,19 @@ export const HrAlertsView: React.FC<HrAlertsViewProps> = ({
   lang,
   onOpenStaffByNic,
 }) => {
-  const t = getUi(lang).hrAlerts;
+  const ui = getUi(lang);
+  const t = ui.hrAlerts;
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | HrAlertCategory>('ALL');
   const [copiedDigest, setCopiedDigest] = useState(false);
+
+  const staffByNic = useMemo(() => {
+    const map = new Map<string, StaffRecord>();
+    for (const s of staffList) {
+      const nic = normalizeNic(s.NIC_NO);
+      if (nic) map.set(nic, s);
+    }
+    return map;
+  }, [staffList]);
 
   const alerts = useMemo(() => computeHrAlerts(staffList), [staffList]);
 
@@ -153,13 +168,44 @@ export const HrAlertsView: React.FC<HrAlertsViewProps> = ({
                     </td>
                     <td className="py-3 px-4 text-slate-600 dark:text-slate-300">{al.detail}</td>
                     <td className="py-3 px-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => onOpenStaffByNic(al.nicNo)}
-                        className="px-3 py-1.5 text-xs font-medium text-teal-900 dark:text-teal-200 bg-teal-50/90 dark:bg-teal-900/40 hover:bg-teal-100 dark:hover:bg-teal-900/60 rounded-lg whitespace-nowrap shrink-0"
-                      >
-                        {t.openFileBtn}
-                      </button>
+                      {(() => {
+                        const matchedStaff = staffByNic.get(normalizeNic(al.nicNo));
+                        const telHref = formatTelHref(matchedStaff?.PHONE_NO || '');
+                        const waHref = formatWhatsAppLink(
+                          matchedStaff?.WHATSAPP_NO || matchedStaff?.PHONE_NO || ''
+                        );
+                        return (
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            {telHref && (
+                              <a
+                                href={telHref}
+                                title={ui.registry.callTooltip}
+                                className="p-1.5 text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 hover:bg-white/80 dark:hover:bg-white/10 rounded-lg"
+                              >
+                                <Phone className="w-3.5 h-3.5" />
+                              </a>
+                            )}
+                            {waHref && (
+                              <a
+                                href={waHref}
+                                target="_blank"
+                                rel="noreferrer"
+                                title={ui.registry.whatsappTooltip}
+                                className="p-1.5 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50/80 dark:hover:bg-emerald-950/40 rounded-lg"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5" />
+                              </a>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => onOpenStaffByNic(al.nicNo)}
+                              className="px-3 py-1.5 text-xs font-medium text-teal-900 dark:text-teal-200 bg-teal-50/90 dark:bg-teal-900/40 hover:bg-teal-100 dark:hover:bg-teal-900/60 rounded-lg whitespace-nowrap shrink-0"
+                            >
+                              {t.openFileBtn}
+                            </button>
+                          </div>
+                        );
+                      })()}
                     </td>
                   </tr>
                 ))}
