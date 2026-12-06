@@ -194,6 +194,9 @@ export interface UiStrings {
     secFamily: string;
     notDependent: string;
     dependent: string;
+    secondLangPassDateOption: string;
+    secondLangNotApplicable: string;
+    secondLangExemptHint: string;
   };
   roles: {
     title: string;
@@ -491,6 +494,9 @@ const SI: UiStrings = {
     secFamily: 'පවුලේ තොරතුරු',
     notDependent: 'යැපෙන්නෙකු නොවේ',
     dependent: 'යැපෙන්නෙකි',
+    secondLangPassDateOption: 'සමත් දිනය / පොරොත්තු',
+    secondLangNotApplicable: 'අදාළ නොවේ',
+    secondLangExemptHint: 'දෙවන භාෂාව අදාළ නොවන බැවින් HR ඇඟවීම් ඉවත් වේ.',
   },
   roles: {
     title: 'භූමිකා සහ පරිපාලන පාලනය',
@@ -814,6 +820,9 @@ const TA: UiStrings = {
     secFamily: 'குடும்பத் தகவல்கள்',
     notDependent: 'சார்ந்தவர் அல்ல',
     dependent: 'சார்ந்தவர்',
+    secondLangPassDateOption: 'தேர்ச்சித் திகதி / நிலுவையில்',
+    secondLangNotApplicable: 'பொருந்தாது',
+    secondLangExemptHint: 'இரண்டாம் மொழி பொருந்தாததால் HR எச்சரிக்கை காட்டப்படாது.',
   },
   roles: {
     title: 'பங்குகள் & நிருவாகக் கட்டுப்பாடு',
@@ -1134,6 +1143,9 @@ const EN: UiStrings = {
     secFamily: 'Family Information',
     notDependent: 'Not Dependent',
     dependent: 'Dependent',
+    secondLangPassDateOption: 'Pass Date / Pending',
+    secondLangNotApplicable: 'Not Applicable',
+    secondLangExemptHint: 'Second Language HR alerts are disabled for this officer.',
   },
   roles: {
     title: 'Role Assignment & Admin Handover',

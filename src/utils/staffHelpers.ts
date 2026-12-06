@@ -869,11 +869,30 @@ export function computeHrAlerts(records: StaffRecord[], referenceDate = new Date
   return alerts.sort((a, b) => a.daysDelta - b.daysDelta);
 }
 
+export function isSecondLanguageNotApplicable(value: string | undefined): boolean {
+  const clean = String(value || '')
+    .replace(/[\u200B\u200C\uFEFF]/g, '')
+    .trim()
+    .toLowerCase();
+  if (!clean) return false;
+  return (
+    clean === 'n/a' ||
+    clean === 'na' ||
+    clean === 'not applicable' ||
+    clean === 'exempt' ||
+    clean === 'none' ||
+    clean.includes('අදාළ නොවේ') ||
+    clean.includes('අදාල නොවේ') ||
+    clean.includes('பொருந்தாது')
+  );
+}
+
 export function isSecondLanguageExemptDesignation(designation: string | undefined): boolean {
   const raw = String(designation || '').trim();
   if (!raw) return false;
-  const normalized = raw.replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
-  if (/ග්‍රාම[\s\-]*නිලධාර[ිී]/u.test(normalized)) return true;
+  // Keep \u200D (ZWJ) intact because Sinhala conjuncts (e.g. ග්‍රාම) require it
+  const normalized = raw.replace(/[\u200B\u200C\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
+  if (/ග්\u200D?රාම[\s\-]*නිලධාර[ිී]/u.test(normalized)) return true;
   if (/\bgrama[\s\-]*niladhari\b/i.test(normalized)) return true;
   if (/\bgrama[\s\-]*seva\b/i.test(normalized)) return true;
   if (/^gn$/i.test(normalized)) return true;
